@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regeln und Wissensbasis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400..700&family=Source+Sans+3:wght@400..700&display=swap">
+<style>
+:root{
+  --paper:#f6f8f9;--surface:#ffffff;--surface-2:#eef2f4;--ink:#2b3037;--ink-2:#40454e;--muted:#5f6973;--line:#c9d1d6;
+  --accent:#18b3c7;--accent-hover:#17aabb;--accent-ink:#132d31;--ok:#0b7480;--glow:rgb(24 179 199 / .1);
+  --shadow:rgb(43 48 55 / .08);--wf:#dde3e7;--wf-strong:#aab5bd;--canvas:#ffffff;
+  --font-body:"Rubik",Arial,sans-serif;--font-tech:"Source Sans 3",Arial,sans-serif;
+  --radius-sm:.25rem;--radius:.4rem;--radius-lg:.85rem;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#40454e;--surface:#4a505a;--surface-2:#454b54;--ink:#d8dee3;--ink-2:#ccd3d9;--muted:#b8c1c8;--line:#5d6570;
+  --ok:#7fdbe7;--glow:rgb(24 179 199 / .16);--shadow:rgb(18 21 25 / .3);--wf:#5d6570;--wf-strong:#7a838e;--canvas:#e4e9ec;color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --paper:#40454e;--surface:#4a505a;--surface-2:#454b54;--ink:#d8dee3;--ink-2:#ccd3d9;--muted:#b8c1c8;--line:#5d6570;
+  --ok:#7fdbe7;--glow:rgb(24 179 199 / .16);--shadow:rgb(18 21 25 / .3);--wf:#5d6570;--wf-strong:#7a838e;--canvas:#e4e9ec;color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1.0625rem/1.6 var(--font-body);-webkit-font-smoothing:antialiased;overflow-wrap:break-word;padding-bottom:104px}
+/* Layout: one card per section with generous gaps, so every section reads as its own step. */
+main{max-width:920px;margin:0 auto;padding:48px 16px 32px;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-weight:600;letter-spacing:-.035em;line-height:1.1;margin:0;text-wrap:balance}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:clamp(24px,4vw,40px);box-shadow:0 1px 3px var(--shadow);scroll-margin-top:32px}
+.panel > h2{font-size:1.6rem;margin:0 0 8px}
+.panel > .lead{color:var(--muted);font:400 .98rem/1.5 var(--font-tech);margin:0 0 8px}
+.intro h1{font-size:clamp(2rem,4.6vw,2.9rem);margin:0 0 28px}
+.intro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.tile{border-radius:var(--radius-lg);padding:22px 24px;background:var(--surface-2);min-width:0}
+.tile.goal-tile{background:var(--glow);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.kicker{display:block;font:600 .8rem/1.2 var(--font-tech);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goal-tile .kicker{color:var(--ok)}
+.tile p{margin:0;font-size:1.12rem;line-height:1.5}
+.tile .kicker + p{margin:0}
+.tile p + .kicker{margin-top:22px}
+.criteria{list-style:none;margin:0;padding:0}
+.criteria li{padding:8px 0;border-top:1px solid color-mix(in srgb,var(--accent) 25%,transparent);font-size:.98rem}
+.criteria li:first-child{border-top:0;padding-top:0}
+.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 40px;margin-top:20px}
+.status-grid > *,.annot-row > span{min-width:0}
+.status-grid .kicker{margin-bottom:6px}
+.status-grid .decided li{color:var(--muted)}
+/* Brand detail: headings end with a full stop in logo cyan; a question mark keeps its hook and only its dot turns cyan. */
+.dot{color:var(--accent)}
+.qmark{background:linear-gradient(to bottom,currentColor 64%,var(--accent) 64%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.goal{font-size:1.2rem;color:var(--ink-2);margin:0 0 6px}
+.meta{color:var(--muted);font:400 .95rem/1.5 var(--font-tech)}
+.badge{display:inline-block;vertical-align:middle;font:600 .8rem/1 var(--font-tech);letter-spacing:0;padding:6px 10px;border-radius:var(--radius-sm);background:var(--glow);color:var(--ok);margin-left:10px}
+ul.tight{list-style:none;margin:0;padding:0}
+ul.tight li{padding:8px 0;border-top:1px solid var(--line)}
+ul.tight li:first-child{border-top:0;padding-top:0}
+.box{margin:16px 0 0}
+/* Questions inside a section are separated by hairlines; the status label on the right shows open or answered. */
+.q{position:relative;padding:32px 0 8px;border-top:1px solid var(--line);margin-top:24px}
+.panel > h2 + .q,.panel > .lead + .q{margin-top:16px}
+.q::after{content:"offen";position:absolute;top:34px;right:0;font:600 .75rem/1 var(--font-tech);letter-spacing:.02em;padding:4px 7px;border-radius:var(--radius-sm);border:1px solid var(--line);color:var(--muted)}
+.q.answered::after{content:"beantwortet";border-color:transparent;background:var(--glow);color:var(--ok)}
+.q h3{font-size:1.25rem;font-weight:500;letter-spacing:-.015em;line-height:1.3;margin:0 0 6px;padding-right:110px}
+.q .hint{color:var(--muted);font:400 .98rem/1.55 var(--font-tech);margin:0 0 16px;max-width:65ch}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.q .hint + .chips{margin-top:0}
+.chip,.preset-btn{font:500 .95rem/1 var(--font-tech);padding:9px 14px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
+.chip{max-width:100%;overflow-wrap:anywhere}
+.chip:hover,.option:hover,.preset-btn:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"],.option[aria-pressed="true"],.preset-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--glow);box-shadow:inset 0 0 0 1px var(--accent)}
+.chip:focus-visible,.option:focus-visible,.preset-btn:focus-visible,.btn:focus-visible,textarea:focus-visible,.fold > summary:focus-visible,div.vis > .shot > img:focus-visible,pre.diagram:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-rec]::after{content:"empfohlen";font:600 .72rem/1 var(--font-tech);letter-spacing:.02em;margin-left:8px;padding:3px 6px;border-radius:var(--radius-sm);background:var(--glow);color:var(--ok)}
+.why{font-size:.98rem;color:var(--ink-2);margin:16px 0 0;max-width:65ch}
+/* Option cards share their row tracks (subgrid): pictures, labels and pros and cons line up across the cards of one row. */
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));column-gap:16px;margin-bottom:-16px}
+.option{font:inherit;text-align:left;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-lg);padding:10px;margin:0 0 16px;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 4;align-content:start;transition:border-color .15s,background .15s}
+.option > .vis,.option > .mock{grid-row:1}
+.option > .label{grid-row:2}
+.option > :is(.vis,.mock) + .label{margin-top:10px}
+.option > .points{grid-row:3;margin-top:8px}
+.option[data-rec]::after{grid-row:4;justify-self:start;align-self:start;margin:10px 0 0}
+.option .label{font-weight:500;font-size:1rem}
+.option .sub{display:block;font:400 .85rem/1.4 var(--font-tech);color:var(--muted)}
+.points{display:grid;gap:3px;font:400 .88rem/1.4 var(--font-tech);color:var(--ink-2)}
+.points > span{display:grid;grid-template-columns:1ch minmax(0,1fr);gap:7px}
+.points b{font-weight:700;text-align:center;color:var(--muted)}
+.points .pro b{color:var(--ok)}
+/* Pictures: flow, bars, wireframe, screenshot, table, before and after. .vis is a size container, so a picture adapts to the card or column it sits in, not to the page. */
+.vis{display:block;min-width:0;container-type:inline-size}
+.q > :is(.vis,.pair,.table-wrap),.panel > :is(.vis,.pair,.table-wrap){margin:12px 0 0}
+.q > :is(.vis,.pair,.table-wrap,pre) + .options{margin-top:16px}
+.option > .vis{display:flex;flex-direction:column;gap:10px}
+.option > .vis > *{flex:1 0 auto}
+.mock{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px;min-height:140px;display:flex;flex-direction:column;gap:6px;font:500 .72rem/1.25 var(--font-tech);color:var(--muted);overflow-wrap:anywhere}
+:is(.q,.panel,.target) > .vis > .mock{max-width:480px}
+.wf-bar{display:block;height:10px;border-radius:2px;background:var(--wf-strong)}
+.wf-line{display:block;height:6px;border-radius:2px;background:var(--wf)}
+.wf-block{display:block;border-radius:3px;background:var(--wf);flex:1;min-height:24px}
+.wf-btn{display:block;height:16px;width:40%;border-radius:2px;background:var(--accent)}
+.wf-input{display:block;height:18px;border-radius:3px;border:1px solid var(--wf-strong);background:var(--paper)}
+.wf-chips{display:flex;flex-wrap:wrap;gap:5px}
+.wf-chip{display:block;width:34px;height:14px;border-radius:99px;border:1px solid var(--wf-strong)}
+.wf-img{display:flex;align-items:center;justify-content:center;flex:1;min-height:44px;border-radius:3px;border:1px solid var(--wf-strong);background:linear-gradient(to top right,transparent calc(50% - .5px),var(--wf-strong) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px)),linear-gradient(to bottom right,transparent calc(50% - .5px),var(--wf-strong) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px))}
+.wf-img > span{padding:1px 6px;border-radius:2px;background:var(--surface)}
+.wf-tabs{display:flex;gap:12px;border-bottom:1px solid var(--wf)}
+.wf-tab{display:block;min-width:0;margin-bottom:-1px;padding-bottom:4px;border-bottom:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf-tab:empty{width:30px;height:12px;background:linear-gradient(var(--wf),var(--wf)) top / 100% 6px no-repeat}
+.wf-tab.on{border-bottom-color:var(--accent);color:var(--ink);font-weight:600}
+.wf-row{display:flex;gap:6px}.wf-col{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+/* A labelled block shows its text instead of a grey bar; without a label it looks as before. */
+.wf-t{height:auto;overflow:hidden;text-overflow:ellipsis}
+.wf-bar.wf-t{background:none;border-radius:0;font-size:.82rem;font-weight:700;color:var(--ink);white-space:nowrap}
+.wf-line.wf-t{background:none;border-radius:0}
+.wf-block.wf-t{display:flex;align-items:center;justify-content:center;padding:6px;text-align:center;color:var(--ink-2);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--wf-strong)}
+.wf-btn.wf-t{width:auto;align-self:flex-start;max-width:100%;padding:4px 9px;border-radius:var(--radius-sm);font-weight:600;color:var(--accent-ink);white-space:nowrap}
+.wf-input.wf-t{padding:3px 7px;white-space:nowrap}
+.wf-chip.wf-t{width:auto;max-width:100%;padding:1px 8px;color:var(--ink-2);white-space:nowrap}
+.wf-hl{outline:2px solid var(--accent);outline-offset:2px}
+.flow,.bars{padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2);--step:var(--surface)}
+.option .flow,.option .bars{padding:10px;background:var(--surface);--step:var(--surface-2)}
+.pair-side .flow,.pair-side .bars{padding:0;border:0;background:none}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:500 .9rem/1.3 var(--font-tech);color:var(--ink)}
+.flow-unit{display:flex;align-items:center;gap:8px;min-width:0}
+.flow-step{display:block;max-width:24ch;padding:7px 11px;border:1px solid var(--line);border-radius:var(--radius);background:var(--step);text-decoration:none;overflow-wrap:anywhere}
+/* New or changed: accent ring and bold. Dropped: dashed and struck through. Decision: pointed ends. Never colour alone. */
+.flow-step.new{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:linear-gradient(var(--glow),var(--glow)) var(--step);font-weight:600}
+.flow-step.gone{border-style:dashed;border-color:var(--wf-strong);background:none;color:var(--muted);text-decoration:line-through}
+.flow-step.ask{position:relative;isolation:isolate;border:0;border-radius:0;padding:8px 22px;background:var(--wf-strong);box-shadow:none;clip-path:polygon(13px 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%,0 50%)}
+.flow-step.ask::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--step);clip-path:inherit}
+.flow-step.ask.new{background:var(--accent)}
+.flow-step.ask.new::before{inset:2px;background:linear-gradient(var(--glow),var(--glow)) var(--step)}
+.flow-arrow{flex:none;position:relative;width:16px;height:10px;color:var(--muted)}
+.flow-arrow::before{content:"";position:absolute;left:0;right:1px;top:4.25px;height:1.5px;background:currentColor}
+.flow-arrow::after{content:"";position:absolute;right:1.75px;top:2px;width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+/* Bars: one thin bar per row on a shared baseline, value as text beside it. With "!" the others turn grey and the
+   highlighted one takes --ok, which stays apart from the grey in lightness too (cyan and grey look alike to some eyes). */
+.bars{display:grid;grid-template-columns:fit-content(35%) minmax(56px,1fr) fit-content(35%);align-items:center;align-content:start;gap:9px 12px;font:400 .9rem/1.3 var(--font-tech);color:var(--ink-2)}
+.bars-row{display:contents}
+.bars-label,.bars-value{overflow-wrap:anywhere}
+.bars-track{display:block;height:12px}
+.bars-fill{display:block;height:100%;min-width:2px;border-radius:0 4px 4px 0;background:var(--accent)}
+.bars.emph .bars-fill{background:var(--wf-strong)}
+.bars.emph .hl > .bars-track > .bars-fill{background:var(--ok)}
+.bars-value{font-variant-numeric:tabular-nums;text-align:right}
+.bars-row.hl > .bars-label,.bars-row.hl > .bars-value{font-weight:600;color:var(--ink)}
+@container (max-width:460px){
+  .flow{flex-direction:column;flex-wrap:nowrap;align-items:stretch}
+  .flow-unit{flex-direction:column;align-items:stretch}
+  .flow-step{max-width:none;text-align:center}
+  .flow-arrow{align-self:center;transform:rotate(90deg)}
+}
+@container (max-width:340px){
+  .bars{grid-template-columns:minmax(0,1fr) fit-content(50%);row-gap:4px}
+  .bars-label{grid-column:1 / -1}
+  .bars-row:not(:first-child) > .bars-label{margin-top:6px}
+}
+.shot{display:block}
+.shot img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--canvas)}
+.cap{display:block;margin-top:6px;font:400 .85rem/1.4 var(--font-tech);color:var(--muted)}
+div.vis > .shot > img{cursor:zoom-in}
+div.vis > .shot > .cap::after{content:" · Klick zum Vergrößern"}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px}
+.pair-side{min-width:0;padding:22px 24px;border-radius:var(--radius-lg);background:var(--surface-2)}
+.pair-side.after{background:var(--glow);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
+.pair-side.after > .kicker{color:var(--ok)}
+.pair-side > p{margin:0;line-height:1.5}
+.target{margin-top:24px}
+.target > :is(.vis,.pair,.table-wrap,pre) + :is(.vis,.pair,.table-wrap,pre){margin-top:12px}
+.target pre.diagram{margin:0}
+/* A wide table scrolls inside its frame, never the page; the edge shadows show that there is more to the side. */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);
+  background:linear-gradient(to right,var(--surface) 40%,transparent) left / 36px 100% no-repeat local,linear-gradient(to left,var(--surface) 40%,transparent) right / 36px 100% no-repeat local,
+    linear-gradient(to right,var(--wf),transparent) left / 12px 100% no-repeat,linear-gradient(to left,var(--wf),transparent) right / 12px 100% no-repeat,var(--surface)}
+table.grid{width:100%;border-collapse:collapse;font:400 .93rem/1.45 var(--font-tech)}
+.grid th,.grid td{min-width:4em;padding:9px 14px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.grid thead th{border-top:0;font-weight:600;font-size:.85rem;color:var(--ink-2);background:color-mix(in srgb,var(--surface-2) 70%,transparent)}
+.grid tbody th{min-width:8em;font-weight:500}
+.grid .r{text-align:right;font-variant-numeric:tabular-nums}
+.grid .c{text-align:center}
+/* Marks differ by sign, not only by colour: plus on a tint, minus in a ring, circle for neutral. */
+.mark{display:inline-grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:50%;font-weight:700;line-height:1;color:var(--muted)}
+.mark.good{background:var(--glow);color:var(--ok)}
+.mark.bad{box-shadow:inset 0 0 0 1px var(--wf-strong)}
+.mark.mid{font-size:0}
+.mark.mid::before{content:"";width:.5rem;height:.5rem;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor}
+/* Folded details: Technik, Beleg, Warum. Closed they sit side by side, an open one takes the full row. */
+.folds{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.fold > summary{display:inline-flex;align-items:center;gap:7px;list-style:none;cursor:pointer;user-select:none;font:600 .82rem/1 var(--font-tech);padding:7px 10px;border-radius:var(--radius-sm);border:1px solid var(--line);color:var(--muted)}
+.fold > summary::-webkit-details-marker{display:none}
+.fold > summary::before{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateX(-1px) rotate(-45deg);transition:transform .15s}
+.fold[open] > summary::before{transform:translateY(-1px) rotate(45deg)}
+.fold > summary:hover{border-color:var(--accent);color:var(--ink)}
+.fold[open]{flex:1 0 100%}
+.fold[open] > summary{color:var(--ink)}
+.fold-body{margin-top:8px;padding:2px 0 2px 14px;border-left:2px solid var(--line);max-width:70ch;font:400 .95rem/1.55 var(--font-tech);color:var(--ink-2)}
+.fold-body p{margin:0}
+.fold-body p + p,.fold-body li + li{margin-top:6px}
+.fold-body ul{margin:0;padding:0;list-style:none}
+/* Presets hold unless the user objects: a quiet row with its state and one button. */
+.presets{margin-top:16px;border-top:1px solid var(--line)}
+.preset{padding:14px 0;border-bottom:1px solid var(--line)}
+.preset:last-child{border-bottom:0;padding-bottom:0}
+.preset-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.preset-text{flex:1 1 260px;min-width:0}
+.preset-claim{font-weight:500}
+.preset-why{display:block;font:400 .95rem/1.5 var(--font-tech);color:var(--muted)}
+.preset-state{font:600 .75rem/1 var(--font-tech);letter-spacing:.02em;padding:4px 7px;border-radius:var(--radius-sm);background:var(--glow);color:var(--ok)}
+.preset.changed .preset-state{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted)}
+.preset-btn{padding:7px 12px;font-size:.9rem}
+.preset .fold{margin-top:8px}
+.preset textarea{margin-top:10px}
+textarea{width:100%;margin-top:18px;font:400 .95rem/1.5 var(--font-tech);padding:9px 12px;border-radius:var(--radius);border:1px solid var(--line);background:var(--paper);color:var(--ink);min-height:40px;resize:vertical}
+textarea::placeholder{color:var(--muted)}
+pre.diagram{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);padding:14px;overflow:auto;margin:8px 0 0}
+code{font-size:.9em;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:0 4px;overflow-wrap:anywhere}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:step}
+ol.steps li{counter-increment:step;position:relative;padding:12px 0 12px calc(1.2em + 16px);border-top:1px solid var(--line)}
+ol.steps li:first-child{border-top:0;padding-top:4px}
+ol.steps li::before{content:counter(step);position:absolute;left:0;font:600 .95rem/1.6 var(--font-tech);color:var(--ok)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:2;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -2px 12px var(--shadow);padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;font-family:var(--font-tech)}
+.bar .progress{color:var(--muted);font-size:.9rem}
+.bar label{font-size:.95rem;display:flex;gap:8px;align-items:center;cursor:pointer}
+.bar input[type="checkbox"]{accent-color:var(--accent);width:16px;height:16px}
+.btn{font:600 .95rem/1 var(--font-tech);padding:11px 16px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:var(--accent-hover)}
+.btn[hidden]{display:none}
+#status{font-size:.9rem;color:var(--ok);min-width:0}
+.chip.dunno{border-style:dashed;background:transparent;color:var(--muted)}
+.chip.dunno[aria-pressed="true"]{color:var(--ink)}
+.effort{display:inline-block;margin-top:6px;font:600 .72rem/1 var(--font-tech);letter-spacing:.02em;padding:3px 6px;border-radius:var(--radius-sm);border:1px solid var(--line);color:var(--muted)}
+.impact{display:inline-block;vertical-align:middle;margin-left:8px;font:600 .72rem/1 var(--font-tech);letter-spacing:.02em;padding:4px 7px;border-radius:var(--radius-sm);border:1px solid var(--line);color:var(--muted)}
+.impact.hoch{border-color:var(--ink-2);color:var(--ink);background:var(--surface-2)}
+.core-tag{display:block;margin:0 0 8px;font:600 .8rem/1.4 var(--font-tech);color:var(--ok)}
+.q.core::after{top:58px}
+.box pre,.q pre:not(.diagram){margin:8px 0 0;padding:10px 12px;overflow-x:auto;font-size:.85rem;line-height:1.5;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius)}
+.box pre code,.q pre code{background:none;border:0;padding:0}
+.prose p{margin:8px 0 0}
+/* Section navigation: a sidebar on wide screens, a scrollable row above the content on narrow ones. */
+.toc{max-width:920px;margin:0 auto;padding:16px 16px 0;display:flex;gap:6px;overflow-x:auto;font-family:var(--font-tech)}
+.toc a{flex:none;display:flex;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:var(--radius-sm);color:var(--ink-2);text-decoration:none;font-size:.92rem;border:1px solid var(--line);background:var(--surface)}
+.toc a:hover{border-color:var(--accent)}
+.toc a.active{border-color:var(--accent);background:var(--glow);color:var(--ink)}
+.toc .count{color:var(--muted);font-size:.82rem;font-variant-numeric:tabular-nums}
+.toc .count.done{color:var(--ok)}
+.toc a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.annot{margin-top:16px}
+.annot-btn{font:600 .8rem/1 var(--font-tech);padding:6px 9px;border-radius:var(--radius-sm);border:1px dashed var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.annot-btn:hover{border-color:var(--accent);color:var(--ink)}
+.annot-btn[aria-expanded="true"]{border-style:solid}
+.annot-btn:focus-visible,.theme-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.annot-field{margin-top:10px;background:var(--surface)}
+.annot-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.annot-row .annot-btn{flex:none}
+.annot-li .annot-field{margin:8px 0 4px}
+/* Decision rows show their button on hover or focus where a pointer can hover; touch screens always show it. */
+@media (hover:hover){
+  .annot-row .annot-btn:not([aria-expanded="true"]){opacity:0;transition:opacity .15s}
+  .annot-li:hover .annot-btn,.annot-li:focus-within .annot-btn{opacity:1}
+}
+.theme-btn{flex:none;font:600 .85rem/1 var(--font-tech);padding:8px 12px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--surface);color:var(--ink-2);cursor:pointer}
+.theme-btn:hover{border-color:var(--accent);color:var(--ink)}
+pre.diagram.failed{white-space:pre-wrap;font-size:.85rem;line-height:1.5;color:var(--ink-2)}
+pre.diagram.failed::before{content:"Diagramm ließ sich nicht zeichnen. Quelltext:";display:block;margin-bottom:8px;font:600 .8rem/1.3 var(--font-tech);color:var(--muted)}
+pre.diagram:has(svg){cursor:zoom-in;position:relative}
+pre.diagram:has(svg)::after{content:"Klick zum Vergrößern";position:absolute;right:8px;bottom:8px;font:600 .72rem/1 var(--font-tech);color:var(--muted);background:var(--surface);padding:4px 7px;border-radius:var(--radius-sm);border:1px solid var(--line)}
+.zoom{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--paper)}
+.zoom[hidden]{display:none}
+.zoom-stage{position:relative;flex:1;overflow:hidden;touch-action:none;cursor:grab}
+.zoom-stage:active{cursor:grabbing}
+.zoom-stage > *{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none}
+.zoom-tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);background:var(--surface)}
+.zoom-tools .btn{min-width:44px}
+@media (max-width:600px){
+  .bar{gap:6px 8px;padding:8px 12px}
+  .bar .btn{padding:9px 11px;font-size:.88rem}
+  main{gap:24px;padding-top:24px}
+  .q::after{position:static;display:inline-block;margin-top:14px}
+  .q h3{padding-right:0}
+}
+@media (min-width:1180px){
+  body{display:grid;grid-template-columns:200px minmax(0,920px);justify-content:center;column-gap:32px;align-items:start}
+  .toc{position:sticky;top:48px;flex-direction:column;gap:4px;padding:48px 0 0;margin:0;overflow:visible}
+  .toc a{border-color:transparent;background:none}
+  .toc a.active{border-color:transparent;background:var(--glow);box-shadow:inset 2px 0 0 var(--accent)}
+  main{margin:0}
+  .toc .theme-btn{align-self:flex-start;margin-top:20px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="toc" id="toc" aria-label="Abschnitte"></nav>
+<main data-round="1">
+<!-- CONTENT START -->
+<header class="panel intro" data-nav="Problem und Ziel">
+  <h1>Regeln und Wissensbasis für quietTorrent<span class="dot">.</span> <span class="badge">Runde 1</span></h1>
+  <div class="intro-grid">
+    <div class="tile problem-tile"><span class="kicker">Problem</span><p>Das Projekt ist leer. Ein Agent wüsste nicht, dass der Client nie etwas hochladen darf, und auch nicht, wie du arbeitest.</p><div class="annot"><button type="button" class="annot-btn" data-for="note-problem">Anmerken</button><textarea class="annot-field" data-anote="note-problem" data-label="Problem" placeholder="Anmerkung …" hidden></textarea></div></div>
+    <div class="tile goal-tile"><span class="kicker">Ziel</span><p>Regeln und Wissensbasis, zugeschnitten auf einen Client, der nur herunterlädt.</p><span class="kicker">Fertig, wenn</span><ul class="criteria"><li><code>CLAUDE.md</code> und <code>AGENTS.md</code> verweisen auf eine gemeinsame <code>agent-rules.md</code></li><li>„Nie Upload“ steht als Invariante drin und ist durch einen Test abgesichert</li><li>Die Wissensbasis hat INDEX, Entscheidungen und offene Fragen</li><li>Die Entscheidungen aus der Produktplanung sind als Decisions erfasst</li></ul><div class="annot"><button type="button" class="annot-btn" data-for="note-ziel-und-kriterien">Anmerken</button><textarea class="annot-field" data-anote="note-ziel-und-kriterien" data-label="Ziel und Kriterien" placeholder="Anmerkung …" hidden></textarea></div></div>
+  </div>
+  
+  <div class="target"><span class="kicker">Zielbild</span>
+  <pre class="diagram">
+flowchart LR
+  subgraph Einstieg
+    C[CLAUDE.md]
+    A[AGENTS.md]
+  end
+  subgraph kb [knowledge-base]
+    R[agent-rules.md]
+    E[engineering-standards.md]
+    I[INDEX.md]
+    D[decisions/]
+    Q[open-questions.md]
+    T[tech/]
+    P[plans/]
+  end
+  C --&gt; R
+  A --&gt; R
+  R --&gt; E
+  R --&gt; I
+  I --&gt; D
+  I --&gt; Q
+  I --&gt; T
+  I --&gt; P
+</pre>
+  <div class="annot"><button type="button" class="annot-btn" data-for="note-zielbild">Anmerken</button><textarea class="annot-field" data-anote="note-zielbild" data-label="Zielbild" placeholder="Anmerkung …" hidden></textarea></div></div>
+</header>
+
+<section class="panel status" data-nav="Stand">
+  <h2>Stand<span class="dot">.</span></h2>
+  <div class="status-grid"><div class="decided"><span class="kicker">Entschieden</span><ul class="tight"><li class="annot-li"><div class="annot-row"><span>Eigener Client, der nur herunterlädt, als eigenes Fenster („schlanke App“)</span><button type="button" class="annot-btn" data-for="note-entschieden-eigener-client-der-nur-herun">Anmerken</button></div><textarea class="annot-field" data-anote="note-entschieden-eigener-client-der-nur-herun" data-label="Entschieden: Eigener Client, der nur herunterlädt, als eigenes Fenster („schlanke App“)" placeholder="Anmerkung …" hidden></textarea></li><li class="annot-li"><div class="annot-row"><span>Erst .torrent-Dateien, Magnet-Links später</span><button type="button" class="annot-btn" data-for="note-entschieden-erst-torrent-dateien-magnet-">Anmerken</button></div><textarea class="annot-field" data-anote="note-entschieden-erst-torrent-dateien-magnet-" data-label="Entschieden: Erst .torrent-Dateien, Magnet-Links später" placeholder="Anmerkung …" hidden></textarea></li><li class="annot-li"><div class="annot-row"><span>Ohne VPN keine Verbindung, Proton VPN möglichst eingebunden</span><button type="button" class="annot-btn" data-for="note-entschieden-ohne-vpn-keine-verbindung-pr">Anmerken</button></div><textarea class="annot-field" data-anote="note-entschieden-ohne-vpn-keine-verbindung-pr" data-label="Entschieden: Ohne VPN keine Verbindung, Proton VPN möglichst eingebunden" placeholder="Anmerkung …" hidden></textarea></li><li class="annot-li"><div class="annot-row"><span>Go als einzelne .exe, Downloads in Downloads\Leech, Fortsetzen nach Abbruch, höchstens 50 Peers</span><button type="button" class="annot-btn" data-for="note-entschieden-go-als-einzelne-exe-download">Anmerken</button></div><textarea class="annot-field" data-anote="note-entschieden-go-als-einzelne-exe-download" data-label="Entschieden: Go als einzelne .exe, Downloads in Downloads\Leech, Fortsetzen nach Abbruch, höchstens 50 Peers" placeholder="Anmerkung …" hidden></textarea></li><li class="annot-li"><div class="annot-row"><span>Der Client meldet nie, welche Teile er hat</span><button type="button" class="annot-btn" data-for="note-entschieden-der-client-meldet-nie-welche">Anmerken</button></div><textarea class="annot-field" data-anote="note-entschieden-der-client-meldet-nie-welche" data-label="Entschieden: Der Client meldet nie, welche Teile er hat" placeholder="Anmerkung …" hidden></textarea></li></ul></div></div>
+</section>
+
+<section class="panel" data-nav="Was ich annehme">
+<h2>Was ich annehme<span class="dot">.</span></h2>
+<section class="q" data-q="assume-vorbild" data-title="Aufbau und Arbeitsweise folgen deiner üblichen Arbeitsweise">
+  <h3>Aufbau und Arbeitsweise folgen deiner üblichen Arbeitsweise</h3>
+  <div class="chips"><button class="chip" data-v="ja" data-rec>stimmt</button><button class="chip" data-v="nein">falsch</button><button class="chip dunno" data-v="weiss-nicht">weiß nicht, entscheide du</button></div>
+  <div class="folds"><details class="fold"><summary>Beleg</summary><div class="fold-body"><p>Das heißt: Regeln in <code>knowledge-base/agent-rules.md</code>, Chat auf Deutsch, Code und Wissensbasis auf Englisch, Commits nur nach deinem OK und ohne KI-Zeile, Obsidian-Vault, Pläne als kleine Pakete.</p></div></details></div>
+  <textarea data-note placeholder="Anmerkung …"></textarea>
+</section>
+</section>
+
+<section class="panel" data-nav="Entscheidungen">
+<h2>Entscheidungen<span class="dot">.</span></h2>
+<section class="q core" data-q="gui" data-title="Wie entsteht das Fenster der App?">
+  <span class="core-tag">Kernfrage: bewusst ohne Empfehlung</span><h3>Wie entsteht das Fenster der App?</h3>
+  <div class="options"><button class="option" data-v="a-wails-webseite-im-fenster"><span class="vis"><span class="mock"><span class="wf-bar wf-t">quietTorrent</span><span class="wf-block wf-t">ubuntu.iso 42 %  3,1 MB/s</span><span class="wf-block wf-t">debian.iso fertig</span><span class="wf-btn wf-t">Torrent öffnen</span></span></span><span class="label">A · Wails: Webseite im Fenster <span class="sub">Go plus HTML und TypeScript, WebView2</span><span class="effort">Aufwand M</span></span><span class="points"><span class="pro"><b>+</b><span>freie Gestaltung mit HTML und CSS</span></span><span class="pro"><b>+</b><span>WebView2 ist bei dir schon installiert</span></span><span class="con"><b>−</b><span>zweite Sprache und ein Frontend-Build</span></span></span></button><button class="option" data-v="b-fyne-alles-in-go"><span class="vis"><span class="mock"><span class="wf-bar wf-t">quietTorrent</span><span class="wf-line wf-t">ubuntu.iso</span><span class="wf-block"></span><span class="wf-line wf-t">debian.iso</span><span class="wf-btn wf-t">Öffnen</span></span></span><span class="label">B · Fyne: alles in Go <span class="sub">eigene Bedienelemente, eine Sprache</span><span class="effort">Aufwand S</span></span><span class="points"><span class="pro"><b>+</b><span>nur Go, ein Build, kleine Codebasis</span></span><span class="con"><b>−</b><span>sieht nicht nach Windows aus, Gestaltung begrenzt</span></span></span></button><button class="option" data-v="c-echte-windows-fenster"><span class="vis"><span class="mock"><span class="wf-bar wf-t">quietTorrent</span><span class="wf-line wf-t">Name | Fortschritt | Tempo</span><span class="wf-line wf-t">ubuntu.iso | 42 % | 3,1 MB/s</span><span class="wf-btn wf-t">Hinzufügen</span></span></span><span class="label">C · Echte Windows-Fenster <span class="sub">Win32-Steuerelemente aus Go</span><span class="effort">Aufwand M</span></span><span class="points"><span class="pro"><b>+</b><span>winzige exe, sieht aus wie Windows</span></span><span class="con"><b>−</b><span>altbacken, jede Änderung an der Optik ist mühsam</span></span></span></button></div><div class="chips"><button class="chip dunno" data-v="weiss-nicht">weiß nicht, entscheide du</button></div>
+  <div class="folds"><details class="fold"><summary>Technik</summary><div class="fold-body"><ul><li>Für Wails und C braucht es cgo nicht zwingend, für Fyne schon (gcc ist installiert).</li></ul></div></details></div>
+  <textarea data-note placeholder="Anmerkung …"></textarea>
+</section>
+<section class="q core" data-q="protokoll" data-title="Wie viel vom Torrent-Protokoll schreiben wir selbst?">
+  <span class="core-tag">Kernfrage: bewusst ohne Empfehlung</span><h3>Wie viel vom Torrent-Protokoll schreiben wir selbst?</h3>
+  <div class="options"><button class="option" data-v="a-alles-selbst"><span class="vis"><span class="flow"><span class="flow-unit"><span class="flow-step">eigener Code</span><span class="flow-arrow" aria-hidden="true"></span></span><span class="flow-unit"><ins class="flow-step new">Peer-Protokoll ohne Upload</ins><span class="flow-arrow" aria-hidden="true"></span></span><span class="flow-unit"><span class="flow-step">eigener Tracker-Code</span></span></span></span><span class="label">A · Alles selbst <span class="sub">Tracker, Peers, Teile prüfen, später DHT</span><span class="effort">Aufwand XL</span></span><span class="points"><span class="pro"><b>+</b><span>der Upload-Code existiert nirgends, auch nicht in Bibliotheken</span></span><span class="con"><b>−</b><span>Monate statt Wochen, wenn DHT dazukommt</span></span></span></button><button class="option" data-v="b-bibliothek-mit-upload-aus"><span class="vis"><span class="flow"><span class="flow-unit"><span class="flow-step">anacrolix/torrent</span><span class="flow-arrow" aria-hidden="true"></span></span><span class="flow-unit"><ins class="flow-step new">Einstellung NoUpload</ins><span class="flow-arrow" aria-hidden="true"></span></span><span class="flow-unit"><span class="flow-step">fertig</span></span></span></span><span class="label">B · Bibliothek mit Upload aus <span class="sub">fertige Go-Bibliothek, Upload abgeschaltet</span><span class="effort">Aufwand S</span></span><span class="points"><span class="pro"><b>+</b><span>Magnet, DHT und Tempo sofort da</span></span><span class="con"><b>−</b><span>Upload-Code ist da, nur abgeschaltet</span></span><span class="con"><b>−</b><span>meldet anderen weiterhin, welche Teile er hat</span></span></span></button><button class="option" data-v="c-peers-selbst-rest-aus-bibliotheken"><span class="vis"><span class="flow"><span class="flow-unit"><span class="flow-step">Bibliothek findet Peers</span><span class="flow-arrow" aria-hidden="true"></span></span><span class="flow-unit"><ins class="flow-step new">eigenes Peer-Protokoll ohne Upload</ins><span class="flow-arrow" aria-hidden="true"></span></span><span class="flow-unit"><span class="flow-step">Teile prüfen</span></span></span></span><span class="label">C · Peers selbst, Rest aus Bibliotheken <span class="sub">eigenes Peer-Protokoll, Tracker und DHT fertig</span><span class="effort">Aufwand M</span></span><span class="points"><span class="pro"><b>+</b><span>Upload-Code fehlt genau dort, wo Daten fließen</span></span><span class="pro"><b>+</b><span>DHT später ohne Eigenbau</span></span><span class="con"><b>−</b><span>Bibliotheken müssen zum eigenen Teil passen</span></span></span></button></div><div class="chips"><button class="chip dunno" data-v="weiss-nicht">weiß nicht, entscheide du</button></div>
+  <div class="folds"><details class="fold"><summary>Technik</summary><div class="fold-body"><ul><li><strong>B · Bibliothek mit Upload aus:</strong> Option <code>NoUpload</code> laut Doku, nicht nachgeprüft</li></ul></div></details></div>
+  <textarea data-note placeholder="Anmerkung …"></textarea>
+</section>
+<section class="q" data-q="absicherung" data-title="Woran erkennen wir, dass wirklich nichts hochgeht?">
+  <h3>Woran erkennen wir, dass wirklich nichts hochgeht?</h3>
+  <div class="options"><button class="option" data-v="a-nur-regel-und-code-review"><span class="label">A · Nur Regel und Code-Review <span class="sub"></span><span class="effort">Aufwand S</span></span></button><button class="option" data-v="b-test-mit-lokalem-seeder" data-rec><span class="vis"><span class="flow"><span class="flow-unit"><span class="flow-step">lokaler Seeder</span><span class="flow-arrow" aria-hidden="true"></span></span><span class="flow-unit"><span class="flow-step">Client lädt Testdatei</span><span class="flow-arrow" aria-hidden="true"></span></span><span class="flow-unit"><ins class="flow-step new">Seeder zählt: 0 Bytes Dateidaten</ins></span></span></span><span class="label">B · Test mit lokalem Seeder <span class="sub">ein Test-Seeder zählt jedes Byte vom Client</span><span class="effort">Aufwand M</span></span><span class="points"><span class="pro"><b>+</b><span>läuft bei jedem <code>go test</code></span></span></span></button><button class="option" data-v="c-zusatzlich-mitschnitt-vor-jedem-releas"><span class="label">C · Zusätzlich Mitschnitt vor jedem Release <span class="sub">Wireshark gegen einen echten Schwarm</span><span class="effort">Aufwand L</span></span><span class="points"><span class="con"><b>−</b><span>Handarbeit, Wireshark fehlt bei dir noch</span></span></span></button></div><div class="chips"><button class="chip dunno" data-v="weiss-nicht">weiß nicht, entscheide du</button></div>
+  <div class="folds"><details class="fold"><summary>Warum?</summary><div class="fold-body"><p>Empfehlung B: Der Test fällt bei jeder Änderung auf, nicht erst beim Release.</p></div></details></div>
+  <textarea data-note placeholder="Anmerkung …"></textarea>
+</section>
+<section class="q" data-q="ui-sprache" data-title="In welcher Sprache zeigt die App ihre Texte?">
+  <h3>In welcher Sprache zeigt die App ihre Texte?</h3>
+  <div class="options"><button class="option" data-v="a-nur-deutsch" data-rec><span class="label">A · Nur Deutsch <span class="sub">Texte an einer Stelle gesammelt</span><span class="effort">Aufwand S</span></span></button><button class="option" data-v="b-deutsch-und-englisch"><span class="label">B · Deutsch und Englisch <span class="sub">beide Sprachen von Anfang an</span><span class="effort">Aufwand M</span></span></button></div><div class="chips"><button class="chip dunno" data-v="weiss-nicht">weiß nicht, entscheide du</button></div>
+  <div class="folds"><details class="fold"><summary>Warum?</summary><div class="fold-body"><p>Empfehlung A: Ein privates Werkzeug. Gesammelte Texte lassen sich später übersetzen.</p></div></details></div>
+  <textarea data-note placeholder="Anmerkung …"></textarea>
+</section>
+<section class="q" data-q="look" data-title="Bekommt die App einen eigenen Look?">
+  <h3>Bekommt die App einen eigenen Look?</h3>
+  <div class="options"><button class="option" data-v="a-schlicht-eigener-name" data-rec><span class="label">A · Schlicht, eigener Name <span class="sub">ruhige Farben, hell und dunkel</span><span class="effort">Aufwand S</span></span></button><button class="option" data-v="b-fremdes-aussehen"><span class="label">B · Fremdes Aussehen <span class="sub">Tokens und Wortmarke eines anderen Produkts</span><span class="effort">Aufwand S</span></span></button></div><div class="chips"><button class="chip dunno" data-v="weiss-nicht">weiß nicht, entscheide du</button></div>
+  <div class="folds"><details class="fold"><summary>Warum?</summary><div class="fold-body"><p>Empfehlung A: quietTorrent ist ein eigenes Produkt.</p></div></details></div>
+  <textarea data-note placeholder="Anmerkung …"></textarea>
+</section>
+</section>
+
+<section class="panel" data-nav="Voreinstellungen">
+<h2>Voreinstellungen<span class="dot">.</span></h2>
+<p class="lead">Gilt, wenn du nicht widersprichst.</p>
+<div class="presets"><div class="preset" data-q="name" data-title="Arbeitstitel und Ordner heißen quietTorrent">
+  <div class="preset-row"><div class="preset-text"><span class="preset-claim">Arbeitstitel und Ordner heißen quietTorrent</span> <span class="preset-why">lässt sich jetzt noch leicht ändern</span></div><span class="preset-state">gilt</span><button type="button" class="preset-btn" data-v="anders" aria-pressed="false">anders</button></div>
+  <textarea data-note placeholder="Was soll stattdessen gelten?" hidden></textarea>
+</div>
+<div class="preset" data-q="local" data-title="Kein Netzzugriff ohne Klick">
+  <div class="preset-row"><div class="preset-text"><span class="preset-claim">Kein Netzzugriff ohne Klick</span> <span class="preset-why">keine Telemetrie, kein Update-Check</span></div><span class="preset-state">gilt</span><button type="button" class="preset-btn" data-v="anders" aria-pressed="false">anders</button></div>
+  <textarea data-note placeholder="Was soll stattdessen gelten?" hidden></textarea>
+</div>
+<div class="preset" data-q="checks" data-title="Prüfungen sind gofmt, go vet, staticcheck und go test">
+  <div class="preset-row"><div class="preset-text"><span class="preset-claim">Prüfungen sind gofmt, go vet, staticcheck und go test</span> <span class="preset-why">staticcheck installiere ich</span></div><span class="preset-state">gilt</span><button type="button" class="preset-btn" data-v="anders" aria-pressed="false">anders</button></div>
+  <textarea data-note placeholder="Was soll stattdessen gelten?" hidden></textarea>
+</div>
+<div class="preset" data-q="testfirst" data-title="Test zuerst für Protokoll, Prüfsummen und Fortsetzen">
+  <div class="preset-row"><div class="preset-text"><span class="preset-claim">Test zuerst für Protokoll, Prüfsummen und Fortsetzen</span> <span class="preset-why">dort sitzen die Fehler</span></div><span class="preset-state">gilt</span><button type="button" class="preset-btn" data-v="anders" aria-pressed="false">anders</button></div>
+  <textarea data-note placeholder="Was soll stattdessen gelten?" hidden></textarea>
+</div>
+<div class="preset" data-q="advisor" data-title="Ein Advisor-Subagent prüft schwer umkehrbare Entscheidungen">
+  <div class="preset-row"><div class="preset-text"><span class="preset-claim">Ein Advisor-Subagent prüft schwer umkehrbare Entscheidungen</span> <span class="preset-why">zweite Meinung vor Festlegungen</span></div><span class="preset-state">gilt</span><button type="button" class="preset-btn" data-v="anders" aria-pressed="false">anders</button></div>
+  <details class="fold"><summary>Technik</summary><div class="fold-body"><p>Modell <code>claude-fable-5-2</code>, nur lesend</p></div></details><textarea data-note placeholder="Was soll stattdessen gelten?" hidden></textarea>
+</div>
+<div class="preset" data-q="gitignore" data-title="Downloads und .torrent-Dateien kommen nie ins Repository">
+  <div class="preset-row"><div class="preset-text"><span class="preset-claim">Downloads und .torrent-Dateien kommen nie ins Repository</span> <span class="preset-why">nur ein freier Test-Torrent</span></div><span class="preset-state">gilt</span><button type="button" class="preset-btn" data-v="anders" aria-pressed="false">anders</button></div>
+  <textarea data-note placeholder="Was soll stattdessen gelten?" hidden></textarea>
+</div></div>
+</section>
+
+<section class="panel" data-nav="Plan-Skizze nach Freigabe">
+<h2>Plan-Skizze nach Freigabe<span class="dot">.</span></h2>
+<div class="box prose"><ol class="steps"><li>Regeln, Standards und Wissensbasis anlegen, <code>.claude/settings.json</code> mit Rückfrage vor Commit und Push</li><li>Decisions aus der Produktplanung und dieser Runde schreiben</li><li>Offene Fragen erfassen: Tempo ohne Upload, Proton-VPN-Einbindung, Magnet und DHT</li><li>Commit vorschlagen</li></ol></div>
+<div class="annot"><button type="button" class="annot-btn" data-for="note-plan">Anmerken</button><textarea class="annot-field" data-anote="note-plan" data-label="Plan-Skizze nach Freigabe" placeholder="Anmerkung …" hidden></textarea></div></section>
+<!-- CONTENT END -->
+</main>
+
+<div class="bar">
+  <span class="progress" id="progress"></span>
+  <button class="btn" id="accept-all">Alle Empfehlungen übernehmen</button>
+  <label><input type="checkbox" id="approved"> Plan freigegeben</label>
+  <button class="btn" id="enough" title="Offene Fragen gelten mit meiner Empfehlung, dann wird gebaut">Reicht, los</button>
+  <button class="btn" id="copy">Als Text kopieren</button>
+  <button class="btn primary" id="send" hidden>An Claude senden</button>
+  <span id="status" role="status"></span>
+</div>
+
+<script>
+(() => {
+  const round = Number(document.querySelector("[data-round]")?.dataset.round || 1);
+  const draftKey = "plan-draft:" + location.pathname + ":r" + round;
+  const qs = [...document.querySelectorAll(".q[data-q]")];
+  const status = document.getElementById("status");
+  const approved = document.getElementById("approved");
+  let enough = false;
+  let db = null, ref = null;
+
+  const say = (msg) => { status.textContent = msg; };
+  const pickables = (q) => [...q.querySelectorAll(".chip[data-v], .option[data-v]")];
+  const pressed = (b) => b.getAttribute("aria-pressed") === "true";
+  const titleOf = (q) => q.dataset.title || q.querySelector("h3")?.textContent.trim() || q.dataset.q;
+  // A card's label is its whole label text, also when it starts with bold or italic; subtitle and effort are not part of it.
+  const labelOf = (b) => {
+    const l = b.querySelector(".label");
+    if (!l) return b.textContent.trim();
+    const c = l.cloneNode(true);
+    c.querySelectorAll(".sub, .effort").forEach(x => x.remove());
+    return c.textContent.trim();
+  };
+
+  qs.forEach(q => pickables(q).forEach(b => b.setAttribute("aria-pressed", "false")));
+
+  // Presets are not questions: they hold unless "anders" is pressed, which opens the note field.
+  const presets = [...document.querySelectorAll(".preset[data-q]")];
+  const objected = (p) => pressed(p.querySelector(".preset-btn"));
+  function setPreset(p, on, focus) {
+    const note = p.querySelector("[data-note]");
+    p.querySelector(".preset-btn").setAttribute("aria-pressed", String(on));
+    p.querySelector(".preset-state").textContent = on ? "widersprochen" : "gilt";
+    p.classList.toggle("changed", on);
+    note.hidden = !on;
+    if (on && focus) note.focus();
+  }
+
+  // Navigation: one entry per section card (.panel), labelled by data-nav or its h2.
+  const tocEntries = [];
+  (() => {
+    for (const el of document.querySelectorAll("main > .panel")) {
+      const label = el.dataset.nav || el.querySelector("h2")?.textContent.replace(/[.?]\s*$/, "").trim();
+      if (label) tocEntries.push({ el, label, qs: [...el.querySelectorAll(".q[data-q]")] });
+    }
+    const toc = document.getElementById("toc");
+    if (tocEntries.length < 3) { toc.hidden = true; return; }
+    const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    tocEntries.forEach((t, i) => {
+      t.el.id ||= "s" + i;
+      const a = document.createElement("a");
+      a.href = "#" + t.el.id;
+      a.innerHTML = "<span></span><span class=\"count\"></span>";
+      a.firstChild.textContent = t.label;
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        // A clicked entry stays active while the page scrolls there, even if the section is too short to reach the top.
+        pinned = t; setActive(t);
+        t.el.scrollIntoView({ behavior: smooth, block: "start" });
+      });
+      t.link = a;
+      toc.appendChild(a);
+    });
+    let pinned = null, queued = false;
+    // Only the viewer's own scrolling releases a clicked entry; the smooth scroll it started does not.
+    for (const ev of ["wheel", "touchmove", "keydown", "mousedown"]) addEventListener(ev, (e) => {
+      if (pinned && !(ev === "mousedown" && e.target.closest(".toc"))) { pinned = null; requestAnimationFrame(mark); }
+    }, { passive: true });
+    const setActive = (active) => tocEntries.forEach(t => t.link.classList.toggle("active", t === active));
+    // Active is the section that covers the reading line at 30 % of the viewport; at the very bottom the last one.
+    const mark = () => {
+      queued = false;
+      if (pinned) return;
+      const line = innerHeight * 0.3;
+      let active = tocEntries[0];
+      for (const t of tocEntries) if (t.el.getBoundingClientRect().top <= line) active = t;
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) active = tocEntries[tocEntries.length - 1];
+      setActive(active);
+    };
+    addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(mark); } }, { passive: true });
+    mark();
+  })();
+
+  function updateToc() {
+    for (const t of tocEntries) {
+      if (!t.link || !t.qs.length) continue;
+      const done = t.qs.filter(q => q.classList.contains("answered")).length;
+      const c = t.link.querySelector(".count");
+      c.textContent = done + "/" + t.qs.length;
+      c.classList.toggle("done", done === t.qs.length);
+    }
+  }
+
+  function readState() {
+    const answers = {};
+    for (const q of qs) {
+      const picked = pickables(q).filter(pressed);
+      const note = (q.querySelector("[data-note]")?.value || "").trim();
+      answers[q.dataset.q] = {
+        question: titleOf(q),
+        core: q.classList.contains("core"),
+        values: picked.map(b => b.dataset.v),
+        labels: picked.map(labelOf),
+        note
+      };
+    }
+    for (const p of presets) {
+      const on = objected(p);
+      answers[p.dataset.q] = { question: titleOf(p), core: false, preset: true, values: on ? ["anders"] : [], labels: on ? ["anders"] : [], note: on ? p.querySelector("[data-note]").value.trim() : "" };
+    }
+    const annotations = {};
+    for (const f of document.querySelectorAll("[data-anote]")) {
+      if (f.value.trim()) annotations[f.dataset.anote] = { label: f.dataset.label, note: f.value.trim() };
+    }
+    return { round, approved: approved.checked, enough, answers, annotations, updatedAt: new Date().toISOString() };
+  }
+
+  const openAnnot = (f, focus) => {
+    f.hidden = false;
+    document.querySelector(`.annot-btn[data-for="${f.dataset.anote}"]`)?.setAttribute("aria-expanded", "true");
+    if (focus) f.focus();
+  };
+
+  function applyState(s) {
+    if (!s || !s.answers) return;
+    for (const q of qs) {
+      const a = s.answers[q.dataset.q];
+      if (!a) continue;
+      pickables(q).forEach(b => b.setAttribute("aria-pressed", String(a.values.includes(b.dataset.v))));
+      const n = q.querySelector("[data-note]");
+      if (n && a.note) n.value = a.note;
+    }
+    for (const p of presets) {
+      const a = s.answers[p.dataset.q];
+      if (!a) continue;
+      if (a.note) p.querySelector("[data-note]").value = a.note;
+      setPreset(p, a.values.includes("anders") || !!a.note, false);
+    }
+    for (const [id, a] of Object.entries(s.annotations || {})) {
+      const f = document.querySelector(`[data-anote="${id}"]`);
+      if (f && a.note) { f.value = a.note; openAnnot(f, false); }
+    }
+    approved.checked = !!s.approved;
+    enough = !!s.enough;
+    refresh();
+  }
+
+  function refresh() {
+    let done = 0;
+    for (const q of qs) {
+      const has = pickables(q).some(pressed) || (q.querySelector("[data-note]")?.value || "").trim();
+      q.classList.toggle("answered", !!has);
+      if (has) done++;
+    }
+    document.getElementById("progress").textContent = done + "/" + qs.length + " beantwortet";
+    updateToc();
+    try { localStorage.setItem(draftKey, JSON.stringify(readState())); } catch {}
+  }
+
+  document.addEventListener("click", (e) => {
+    const ab = e.target.closest(".annot-btn");
+    if (ab) {
+      const f = document.querySelector(`[data-anote="${ab.dataset.for}"]`);
+      // An empty note closes again; a written one stays open.
+      if (f.hidden) openAnnot(f, true);
+      else if (!f.value.trim()) { f.hidden = true; ab.setAttribute("aria-expanded", "false"); }
+      else f.focus();
+      return;
+    }
+    const pb = e.target.closest(".preset-btn");
+    if (pb) {
+      const p = pb.closest(".preset");
+      setPreset(p, !objected(p), true);
+      refresh();
+      return;
+    }
+    const b = e.target.closest(".chip[data-v], .option[data-v]");
+    if (!b) return;
+    const q = b.closest(".q");
+    const on = !pressed(b);
+    // "weiß nicht" excludes every real answer and vice versa, also in multi-select questions.
+    if (!q.hasAttribute("data-multi") || b.classList.contains("dunno")) pickables(q).forEach(x => x.setAttribute("aria-pressed", "false"));
+    else q.querySelectorAll(".dunno").forEach(x => x.setAttribute("aria-pressed", "false"));
+    b.setAttribute("aria-pressed", String(on));
+    refresh();
+  });
+  document.addEventListener("input", (e) => { if (e.target.matches("[data-note], [data-anote]")) refresh(); });
+  approved.addEventListener("change", refresh);
+
+  // Only fills questions without an answer; core questions have no recommendation and stay open.
+  document.getElementById("accept-all").addEventListener("click", () => {
+    let n = 0;
+    for (const q of qs) {
+      if (pickables(q).some(pressed)) continue;
+      const recs = pickables(q).filter(b => b.hasAttribute("data-rec"));
+      recs.forEach(b => b.setAttribute("aria-pressed", "true"));
+      if (recs.length) n++;
+    }
+    refresh();
+    const open = qs.filter(q => !pickables(q).some(pressed)).length;
+    say(n + " Empfehlungen übernommen" + (open ? ", " + open + " ohne Empfehlung noch offen" : ""));
+  });
+
+  function toMarkdown(s) {
+    const head = s.enough ? " (Reicht, los)" : s.approved ? " (Plan freigegeben)" : "";
+    const lines = ["## Antworten Runde " + s.round + head];
+    const all = Object.values(s.answers), preset = all.filter(a => a.preset);
+    for (const a of all.filter(a => !a.preset)) {
+      const pick = a.labels.length ? a.labels.join(", ") : a.core ? "(offen, Kernfrage)" : "(Empfehlung)";
+      lines.push("- **" + a.question + "** → " + pick + (a.note ? " · _" + a.note.replace(/\n+/g, " ") + "_" : ""));
+    }
+    // Presets: only the objections one by one, the untouched ones as a count.
+    if (preset.length) {
+      const changed = preset.filter(a => a.values.length || a.note);
+      lines.push("", "### Voreinstellungen");
+      for (const a of changed) lines.push("- **" + a.question + "** → anders" + (a.note ? " · _" + a.note.replace(/\n+/g, " ") + "_" : ""));
+      lines.push("- Unverändert gültig: " + (preset.length - changed.length) + " von " + preset.length);
+    }
+    const notes = Object.values(s.annotations || {});
+    if (notes.length) {
+      lines.push("", "### Anmerkungen");
+      for (const a of notes) lines.push("- **" + a.label + "** · _" + a.note.replace(/\n+/g, " ") + "_");
+    }
+    return lines.join("\n");
+  }
+
+  async function copyText() {
+    const text = toMarkdown(readState());
+    try { await navigator.clipboard.writeText(text); say("Kopiert. Jetzt im Chat einfügen."); }
+    catch {
+      const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); say("Kopiert. Jetzt im Chat einfügen."); } catch { say("Kopieren blockiert"); }
+      t.remove();
+    }
+  }
+
+  async function send() {
+    const btn = document.getElementById("send");
+    btn.disabled = true;
+    try { await ref.set(readState()); say("Gesendet. Schreib Claude im Chat: fertig"); }
+    catch (e) { say(e?.code === "invalid_argument" ? "Keine Schreibrechte, nutze Als Text kopieren" : "Senden fehlgeschlagen, nutze Als Text kopieren"); }
+    btn.disabled = false;
+  }
+
+  document.getElementById("copy").addEventListener("click", copyText);
+  document.getElementById("enough").addEventListener("click", () => {
+    enough = true;
+    approved.checked = true;
+    refresh();
+    ref ? send() : copyText();
+  });
+
+  try { applyState(JSON.parse(localStorage.getItem(draftKey) || "null")); } catch {}
+  refresh();
+
+  // The fixed bar wraps to several rows on phones; keep the end of the page scrollable above it.
+  const bar = document.querySelector(".bar");
+  const fitBar = () => { document.body.style.paddingBottom = (bar.offsetHeight + 24) + "px"; };
+  new ResizeObserver(fitBar).observe(bar);
+
+  // Rückkanal über den Artifact-Store, nur wenn als Artifact mit capabilities {db:{}} veröffentlicht
+  if (window.claude?.use) {
+    window.claude.use("db").then(async (d) => {
+      if (!d) return;
+      db = d;
+      ref = db.doc("rounds/r" + round);
+      const btn = document.getElementById("send");
+      btn.hidden = false;
+      try { const snap = await ref.get(); if (snap.exists) applyState(snap.data()); } catch {}
+      btn.addEventListener("click", send);
+    });
+  }
+
+  // Diagrams use pre.diagram, not pre.mermaid, so the Artifact viewer leaves them alone and zoom and colours stay ours.
+  // The source is kept in data-src so a theme switch can redraw the diagrams in the new colours.
+  let mermaidReady = false, drawing = Promise.resolve();
+  const ownDiagrams = () => [...document.querySelectorAll("pre.diagram[data-src]")];
+  // One run at a time: a theme switch or a late web font can ask for a redraw while the last one still draws.
+  const drawMermaid = () => { drawing = drawing.then(draw).catch(() => {}); };
+  async function draw() {
+    const css = getComputedStyle(document.documentElement);
+    const v = (n) => css.getPropertyValue(n).trim();
+    window.mermaid.initialize({
+      startOnLoad: false,
+      theme: "base",
+      themeVariables: {
+        darkMode: isDark(), fontFamily: v("--font-body"), fontSize: "15px", background: v("--surface-2"),
+        primaryColor: v("--surface"), primaryTextColor: v("--ink"), primaryBorderColor: v("--accent"),
+        secondaryColor: v("--surface-2"), secondaryTextColor: v("--ink"), tertiaryColor: v("--paper"), tertiaryTextColor: v("--ink"),
+        lineColor: v("--muted"), arrowheadColor: v("--muted"), textColor: v("--ink"), edgeLabelBackground: v("--surface-2"),
+        // Sequence: quiet lifelines and frames, notes on the page's own surface instead of Mermaid's yellow.
+        actorLineColor: v("--wf-strong"), labelBoxBkgColor: v("--surface"), labelBoxBorderColor: v("--wf-strong"),
+        activationBkgColor: v("--wf"), activationBorderColor: v("--wf-strong"),
+        noteBkgColor: v("--surface"), noteTextColor: v("--ink"), noteBorderColor: v("--wf-strong"),
+        // State and ER: composite states and attribute rows default to near white, unreadable in the dark scheme.
+        compositeBackground: v("--paper"), compositeTitleBackground: v("--surface"), altBackground: v("--surface-2"),
+        attributeBackgroundColorOdd: v("--surface"), attributeBackgroundColorEven: v("--surface-2")
+      }
+    });
+    for (const p of ownDiagrams()) {
+      p.removeAttribute("data-processed");
+      p.textContent = p.dataset.src;
+      // A diagram that does not parse stays readable as its source instead of Mermaid's error graphic.
+      p.classList.toggle("failed", !(await window.mermaid.parse(p.dataset.src, { suppressErrors: true })));
+    }
+    await window.mermaid.run({ nodes: ownDiagrams().filter(p => !p.classList.contains("failed")) });
+    markZoomable();
+  }
+  (() => {
+    const pending = [...document.querySelectorAll("pre.diagram")].filter(p => !p.querySelector("svg"));
+    if (!pending.length) return;
+    pending.forEach(p => { p.dataset.src = p.textContent; });
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js";
+    s.onload = () => { mermaidReady = true; drawMermaid(); };
+    document.head.appendChild(s);
+    // Mermaid measures labels while drawing; a web font that arrives later would leave them clipped, so draw again.
+    document.fonts?.addEventListener?.("loadingdone", () => { if (mermaidReady) drawMermaid(); });
+  })();
+
+  // Light/dark switch: without a stored choice the page follows the system.
+  const root = document.documentElement;
+  const themeKey = "plan-theme";
+  try { const t = localStorage.getItem(themeKey); if (t) root.dataset.theme = t; } catch {}
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
+  const themeBtn = document.createElement("button");
+  themeBtn.type = "button";
+  themeBtn.className = "theme-btn";
+  const labelTheme = () => { themeBtn.textContent = isDark() ? "Hell" : "Dunkel"; themeBtn.title = isDark() ? "Zur hellen Ansicht wechseln" : "Zur dunklen Ansicht wechseln"; };
+  let lastDark = isDark();
+  const themeChanged = () => { labelTheme(); if (isDark() !== lastDark) { lastDark = isDark(); if (mermaidReady) drawMermaid(); } };
+  themeBtn.addEventListener("click", () => {
+    const next = isDark() ? "light" : "dark";
+    root.dataset.theme = next;
+    try { localStorage.setItem(themeKey, next); } catch {}
+  });
+  // The viewer can also set data-theme; follow it the same way as the button and the system setting.
+  new MutationObserver(themeChanged).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themeChanged);
+  labelTheme();
+  const toc = document.getElementById("toc");
+  if (toc.hidden) document.querySelector(".bar").prepend(themeBtn); else toc.appendChild(themeBtn);
+
+  // Zoom: a click opens a drawn diagram or a screenshot full screen; wheel, pinch and drag zoom and pan.
+  const zoom = document.createElement("div");
+  zoom.className = "zoom";
+  zoom.hidden = true;
+  zoom.setAttribute("role", "dialog");
+  zoom.setAttribute("aria-label", "Vergrößerte Ansicht");
+  zoom.innerHTML = '<div class="zoom-stage"></div><div class="zoom-tools"><button type="button" class="btn" data-z="out" aria-label="Verkleinern">−</button><button type="button" class="btn" data-z="in" aria-label="Vergrößern">+</button><button type="button" class="btn" data-z="fit">Einpassen</button><button type="button" class="btn primary" data-z="close">Schließen</button></div>';
+  document.body.appendChild(zoom);
+  const stage = zoom.querySelector(".zoom-stage");
+  let shown = null, view = { x: 0, y: 0, s: 1 }, size = { w: 1, h: 1 }, opener = null;
+  const pointers = new Map();
+  const applyView = () => { shown.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`; };
+  const fitView = () => {
+    const r = stage.getBoundingClientRect();
+    const s = Math.min(r.width / size.w, r.height / size.h) * 0.92;
+    view = { s, x: (r.width - size.w * s) / 2, y: (r.height - size.h * s) / 2 };
+    applyView();
+  };
+  const zoomAt = (factor, cx, cy) => {
+    const s = Math.min(8, Math.max(0.2, view.s * factor));
+    view.x = cx - (cx - view.x) * (s / view.s);
+    view.y = cy - (cy - view.y) * (s / view.s);
+    view.s = s;
+    applyView();
+  };
+  const center = () => { const r = stage.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
+  function openZoom(el) {
+    // A diagram shows its drawn svg, a screenshot its img; both start from their natural size.
+    const src = el.matches("img") ? el : el.querySelector("svg");
+    if (!src) return;
+    opener = el;
+    const vb = src.viewBox?.baseVal;
+    const box = src.getBoundingClientRect();
+    size = vb && vb.width ? { w: vb.width, h: vb.height } : src.naturalWidth ? { w: src.naturalWidth, h: src.naturalHeight } : { w: box.width, h: box.height };
+    shown = src.cloneNode(true);
+    Object.assign(shown.style, { width: size.w + "px", height: size.h + "px", maxWidth: "none" });
+    shown.removeAttribute("width");
+    shown.draggable = false;
+    stage.replaceChildren(shown);
+    zoom.hidden = false;
+    document.body.style.overflow = "hidden";
+    fitView();
+    zoom.querySelector('[data-z="close"]').focus();
+  }
+  function closeZoom() {
+    zoom.hidden = true;
+    document.body.style.overflow = "";
+    stage.replaceChildren();
+    opener?.focus?.();
+  }
+  document.addEventListener("click", (e) => {
+    // Not inside option cards: there a click picks the option.
+    const el = e.target.closest("pre.diagram, div.vis > .shot > img");
+    if (el && zoom.hidden && (el.matches("img") || el.querySelector("svg"))) openZoom(el);
+  });
+  // Zoomable pictures take the focus like a button, so the keyboard can open them and closing returns there.
+  // Tested in script, not with :has(): a browser that lacks it would stop the whole page script at the selector.
+  const isZoomable = (el) => !!el.matches?.("div.vis > .shot > img") || (!!el.matches?.("pre.diagram") && !!el.querySelector("svg"));
+  function markZoomable() {
+    document.querySelectorAll("div.vis > .shot > img, pre.diagram").forEach(el => {
+      if (!isZoomable(el)) return;
+      el.tabIndex = 0;
+      el.setAttribute("role", "button");
+      if (!el.alt) el.setAttribute("aria-label", "Diagramm vergrößern");
+    });
+  }
+  markZoomable();
+  zoom.addEventListener("click", (e) => {
+    const z = e.target.closest("[data-z]")?.dataset.z;
+    if (z === "close") closeZoom();
+    else if (z === "fit") fitView();
+    else if (z === "in") zoomAt(1.25, ...center());
+    else if (z === "out") zoomAt(0.8, ...center());
+  });
+  addEventListener("keydown", (e) => {
+    if (zoom.hidden) {
+      if ((e.key === "Enter" || e.key === " ") && isZoomable(e.target)) { e.preventDefault(); openZoom(e.target); }
+      return;
+    }
+    if (e.key === "Escape") closeZoom();
+    else if (e.key === "+" || e.key === "=") zoomAt(1.25, ...center());
+    else if (e.key === "-") zoomAt(0.8, ...center());
+  });
+  stage.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const r = stage.getBoundingClientRect();
+    zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  stage.addEventListener("pointerdown", (e) => { stage.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+  stage.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    const before = [...pointers.values()];
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const after = [...pointers.values()];
+    if (after.length === 1) {
+      view.x += after[0].x - before[0].x;
+      view.y += after[0].y - before[0].y;
+      applyView();
+    } else if (after.length === 2) {
+      // Pinch: zoom by the change in finger distance around their midpoint, and pan with the midpoint.
+      const dist = (p) => Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      const mid = (p) => [(p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2];
+      const r = stage.getBoundingClientRect();
+      const [mx0, my0] = mid(before), [mx1, my1] = mid(after);
+      view.x += mx1 - mx0;
+      view.y += my1 - my0;
+      zoomAt(dist(after) / dist(before), mx1 - r.left, my1 - r.top);
+    }
+  });
+  const release = (e) => pointers.delete(e.pointerId);
+  stage.addEventListener("pointerup", release);
+  stage.addEventListener("pointercancel", release);
+  addEventListener("resize", () => { if (!zoom.hidden) fitView(); });
+})();
+</script>
+</body>
+</html>

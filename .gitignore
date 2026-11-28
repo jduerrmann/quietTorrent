@@ -1,0 +1,27 @@
+# Build output and dependencies
+build/bin/
+dist/
+*.exe
+*.log
+
+# Secrets
+.env
+.env.*
+
+# Downloads and torrents: never commit real downloads; test data is generated at test time (agent rule 6)
+downloads/
+*.torrent
+*.resume
+
+# Obsidian: ignore only per-machine UI state; notes and the rest of .obsidian stay tracked
+knowledge-base/.obsidian/workspace.json
+knowledge-base/.obsidian/workspace-mobile.json
+knowledge-base/.obsidian/graph.json
+
+# Local Claude settings and worktrees
+.claude/settings.local.json
+.claude/worktrees/
+
+# OS
+Thumbs.db
+desktop.ini

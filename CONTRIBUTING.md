@@ -1,0 +1,25 @@
+# Contributing to quietTorrent
+
+Thanks for helping! quietTorrent is a small hobby project, so please keep changes focused.
+
+## Before you start
+
+1. Read the project rules in [AGENTS.md](AGENTS.md), especially the **download-only invariants** (rule 5): never upload, fail closed, leave the swarm when done, nothing bypasses the VPN, only Go touches the network. Pull requests that break one will be closed, however good the code is.
+2. For anything bigger than a bug fix, open an issue first so we can agree on the approach.
+3. Never put real downloads, `.torrent` files, magnet links, info hashes or IP addresses into code, tests, issues or pull requests. Test data is generated at test time (rule 6).
+
+## Pull requests
+
+- Branch from `main`, one topic per pull request.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix(wire):`, `docs:`, …).
+- New dependencies: pure Go, a one-line justification, and a GPL-3.0-compatible licence.
+- New logic and bug fixes start with a failing test ([engineering standards §3](knowledge-base/engineering-standards.md)).
+- Changes to the wire protocol, trackers, networking or the fork run the local seeder test (§5).
+- Checks must pass: `gofmt -l .` (no output), `go vet ./...`, `staticcheck ./...`, `govulncheck ./...`, `go test ./...`, and a build with `CGO_ENABLED=0`. `go test` never contacts the internet.
+- User-facing changes get a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
+
+By contributing you agree that your contribution is licensed under GPL-3.0-only.
+
+## Development setup
+
+Go only (Go 1.27 or newer, Windows 11); no C compiler, no Node.js. The setup steps follow with the first code.

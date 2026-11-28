@@ -1,0 +1,65 @@
+{
+  "plansDirectory": "./.claude/plans",
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "permissions": {
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "PowerShell(git commit *)",
+      "PowerShell(git push *)"
+    ],
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean*)",
+      "Bash(git checkout -- .*)",
+      "Bash(git restore .*)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git add -A*)",
+      "Bash(git add --all*)",
+      "Bash(git add .)",
+      "Bash(git commit -a*)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push -f*)",
+      "PowerShell(git push * --force*)",
+      "PowerShell(git push * -f*)",
+      "PowerShell(git reset --hard*)",
+      "PowerShell(git clean*)",
+      "PowerShell(git checkout -- .*)",
+      "PowerShell(git restore .*)",
+      "PowerShell(git stash drop*)",
+      "PowerShell(git stash clear*)",
+      "PowerShell(git add -A*)",
+      "PowerShell(git add --all*)",
+      "PowerShell(git add .)",
+      "PowerShell(git commit -a*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Read(~/Downloads/quietTorrent/**)",
+      "Read(~/AppData/Roaming/quietTorrent/**)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$n = @(git status --porcelain).Count; if ($n -gt 0) { @{systemMessage=('ABSCHLUSS-CHECK: ' + $n + ' Datei(en) uncommitted. Falls eine Aufgabe fertig ist: Abschlussreihenfolge aus Regel 12 durchlaufen (Pruefungen inkl. Seeder-Test, Tech-Notes, Decisions/offene Fragen, Diff-Review), dann Commit vorschlagen - nicht selbst committen.')} | ConvertTo-Json -Compress }",
+            "shell": "powershell"
+          }
+        ]
+      }
+    ]
+  }
+}

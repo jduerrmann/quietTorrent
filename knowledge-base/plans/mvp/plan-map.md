@@ -1,0 +1,37 @@
+---
+type: plan
+tags: [plan-map, mvp]
+status: active
+created: 2026-11-28
+updated: 2026-11-28
+source: conversation (after the fork decision and advisor review)
+---
+
+# MVP — Plan map
+
+## Goal
+A single `.exe` that downloads a `.torrent` through Proton VPN without sending file data or piece information, proven by the local seeder test ([[overview]] success criteria).
+
+## Packages
+
+| # | Package | Outcome | Depends on | Status |
+|---|---|---|---|---|
+| 01 | setup-and-gio-spike | Go module, Go 1.27 toolchain, staticcheck, govulncheck, `CGO_ENABLED=0` build; Gio spike: file dialog, umlauts, DPI, light/dark, zero sockets, one button read by Narrator (Q-010), OS socket list of the process; with the owner's OK: GitHub repository with private vulnerability reporting, CI workflow — else Q-009 returns ([[go-gio-stack]]) | — | todo |
+| 02 | fork-gate | Public fork of anacrolix/torrent created (owner's OK) and wired in via `replace` ([[fork-on-public-github]]); licence inventory of its module graph ([[engineering-standards]] §6); spike confirms a single write choke point and that every socket and DNS lookup can go through one dialer and resolver — else fall back ([[fork-anacrolix-torrent]] gate) | 01 | todo |
+| 03 | seeder-test | Allowlist-based local seeder test with adversarial peer, recording dialer and resolver, tracker checks; red against unpatched upstream | 02 | todo |
+| 04 | patch-set | Patches for [[engineering-standards]] §4 with `tech/tech-fork-patches.md` (patch → test case); seeder test green | 03 | todo |
+| 05 | vpn-dialer | One VPN-bound dialer, listener and resolver, DNS through the tunnel, IPv6 only if tunnelled, kill switch, Proton adapter detection (Q-003) | 02 | todo |
+| 06 | engine | Open a .torrent, download to Downloads\quietTorrent, resume data in %APPDATA%\quietTorrent, 50 peers, events for the UI | 04, 05 | todo |
+| 07 | window | Planning page for the window first (`AGENTS.md` rule 7), then the Gio UI in DE/EN with tokens and bundled fonts; screen-reader support as decided in Q-010 | 06 | todo |
+| 08 | real-swarm | Owner-run: Debian ISO through Proton VPN, checksum, VPN pull test, DNS and IPv6 leak check, speed against qBittorrent (Q-002) | 07 | todo |
+| 09 | exe | One release `.exe`, build notes in a dist tech note | 08 | todo |
+
+Packages 03 and 05 can run in parallel after 02. Package files are created when work on them starts ([[planning]]).
+
+## Risks
+- Gate in 02 fails → own peer wire protocol; 03 stays valid, 04 and 06 grow.
+- Speed without upload far below qBittorrent → owner decides on expectations after 08.
+- Upstream security fixes → rebase the patch set; the seeder test decides.
+
+## Resume here
+Not started. Next step: package 01 (setup and Gio spike). Q-005, Q-006 and Q-009 are answered.
