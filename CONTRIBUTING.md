@@ -15,11 +15,19 @@ Thanks for helping! quietTorrent is a small hobby project, so please keep change
 - New dependencies: pure Go, a one-line justification, and a GPL-3.0-compatible licence.
 - New logic and bug fixes start with a failing test ([engineering standards §3](knowledge-base/engineering-standards.md)).
 - Changes to the wire protocol, trackers, networking or the fork run the local seeder test (§5).
-- Checks must pass: `gofmt -l .` (no output), `go vet ./...`, `staticcheck ./...`, `govulncheck ./...`, `go test ./...`, and a build with `CGO_ENABLED=0`. `go test` never contacts the internet.
+- Checks must pass: `gofmt -l .` (no output), `go vet ./...`, `go tool staticcheck ./...`, `go tool govulncheck ./...`, `go test ./...`, and a build with `CGO_ENABLED=0`. `go test` never contacts the internet.
 - User-facing changes get a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
 
 By contributing you agree that your contribution is licensed under GPL-3.0-only.
 
 ## Development setup
 
-Go only (Go 1.27 or newer, Windows 11); no C compiler, no Node.js. The setup steps follow with the first code.
+Go only, Windows 11; no C compiler, no Node.js. Install any recent Go. `go.mod` requires Go 1.27 and names go1.27.4 as the toolchain: an older Go fetches go1.27.4 on first use, a newer one is used as is. The check tools are pinned in `go.mod` and fetched on first use.
+
+```powershell
+go test ./...
+go tool staticcheck ./...
+go tool govulncheck ./...
+```
+
+`spikes/` holds throwaway experiments, not product code.

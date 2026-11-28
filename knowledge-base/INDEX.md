@@ -18,7 +18,7 @@ Entry point for agents and the owner. Working rules: root `AGENTS.md`. Conventio
 | Wire messages, the allowlist, the fork's patch set | [[never-upload]], [[fork-anacrolix-torrent]], [[fork-on-public-github]], [[engineering-standards]] §4–6, [[anacrolix-torrent]] |
 | Trackers, .torrent files, magnet links, DHT | [[torrent-files-first]], [[engineering-standards]] §4, [[glossary]] |
 | Sockets, DNS, VPN, kill switch, Proton VPN | [[vpn-kill-switch]], [[engineering-standards]] §4, [[open-questions]] Q-003 |
-| Seeder test, leak checks | [[seeder-byte-count-test]], [[engineering-standards]] §5 |
+| Seeder test, leak checks | [[seeder-byte-count-test]], [[engineering-standards]] §5, [[tech-process-sockets]] |
 | Downloads, resume data, settings | [[download-defaults]], [[engineering-standards]] §2 |
 | Window, texts, look, accessibility | [[go-gio-stack]], [[bilingual-de-en]], [[plain-own-look]], [[open-questions]] Q-010 |
 | Publishing, licence, releases | [[public-from-the-start]], [[gpl-3-licence]], root `README.md`, `PRIVACY.md` |
@@ -43,7 +43,7 @@ Entry point for agents and the owner. Working rules: root `AGENTS.md`. Conventio
 
 ## Tech
 
-No tech notes yet; they are created with the code (`tech/tech-<area>.md`).
+- [[tech-process-sockets]] — `internal/sockets`: the process's TCP/UDP sockets from Windows, for the leak check
 
 ## Research
 

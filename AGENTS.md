@@ -78,7 +78,7 @@ Multi-session work gets a plan map plus small work packages under `knowledge-bas
 
 ## 12. Verify before reporting completion
 
-- Go: `gofmt -l .` (no output), `go vet ./...`, `staticcheck ./...`, `govulncheck ./...`, `go test ./...`, and the release build with `CGO_ENABLED=0`.
+- Go: `gofmt -l .` (no output), `go vet ./...`, `go tool staticcheck ./...`, `go tool govulncheck ./...`, `go test ./...`, and the build with `CGO_ENABLED=0`. Tool versions are pinned in `go.mod`.
 - Test first for pure logic: wire message encoding and parsing, bencode, piece hashing and verification, resume data, tracker responses ([engineering-standards](knowledge-base/engineering-standards.md) §3, with test levels and named exceptions).
 - Changes to wire, discovery, networking or the fork: run the local seeder test ([engineering-standards](knowledge-base/engineering-standards.md) §5). A real-swarm check with the Debian test torrent is named as run or not run.
 - Upstream update of the fork: the checklist in [engineering-standards](knowledge-base/engineering-standards.md) §6.

@@ -16,7 +16,7 @@ A single `.exe` that downloads a `.torrent` through Proton VPN without sending f
 
 | # | Package | Outcome | Depends on | Status |
 |---|---|---|---|---|
-| 01 | setup-and-gio-spike | Go module, Go 1.27 toolchain, staticcheck, govulncheck, `CGO_ENABLED=0` build; Gio spike: file dialog, umlauts, DPI, light/dark, zero sockets, one button read by Narrator (Q-010), OS socket list of the process; with the owner's OK: GitHub repository with private vulnerability reporting, CI workflow — else Q-009 returns ([[go-gio-stack]]) | — | todo |
+| 01 | [[01-setup-and-gio-spike|setup-and-gio-spike]] | Go module, Go 1.27 toolchain, staticcheck, govulncheck, `CGO_ENABLED=0` build; Gio spike: file dialog, umlauts, DPI, light/dark, zero sockets, one button read by Narrator (Q-010), OS socket list of the process; with the owner's OK: GitHub repository with private vulnerability reporting, CI workflow — else Q-009 returns ([[go-gio-stack]]) | — | doing |
 | 02 | fork-gate | Public fork of anacrolix/torrent created (owner's OK) and wired in via `replace` ([[fork-on-public-github]]); licence inventory of its module graph ([[engineering-standards]] §6); spike confirms a single write choke point and that every socket and DNS lookup can go through one dialer and resolver — else fall back ([[fork-anacrolix-torrent]] gate) | 01 | todo |
 | 03 | seeder-test | Allowlist-based local seeder test with adversarial peer, recording dialer and resolver, tracker checks; red against unpatched upstream | 02 | todo |
 | 04 | patch-set | Patches for [[engineering-standards]] §4 with `tech/tech-fork-patches.md` (patch → test case); seeder test green | 03 | todo |
@@ -34,4 +34,4 @@ Packages 03 and 05 can run in parallel after 02. Package files are created when 
 - Upstream security fixes → rebase the patch set; the seeder test decides.
 
 ## Resume here
-Not started. Next step: package 01 (setup and Gio spike). Q-005, Q-006 and Q-009 are answered.
+Package 01: spike done, nothing refutes Gio; two checks wait for the owner (see its Resume here). Then GitHub repository and fork with the owner's OK, then package 02.
