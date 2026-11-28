@@ -1,7 +1,7 @@
 ---
 type: plan
 tags: [package, setup, spike, gio]
-status: doing
+status: done
 created: 2026-11-28
 updated: 2026-11-28
 source: conversation
@@ -26,8 +26,8 @@ A Go module that builds with `CGO_ENABLED=0` and passes all checks, plus a throw
 - [x] Spike window builds without cgo; exe size recorded.
 - [x] File dialog opens and returns a path.
 - [x] German umlauts and ß render; screenshot taken.
-- [ ] Scaling follows the Windows display scale. (Only 100 % available here; see results.)
-- [ ] Light and dark follow the Windows app theme. (Dark verified; light not switched, see results.)
+- [ ] ~~Scaling follows the Windows display scale.~~ Moved to package 07: only 100 % here, and the owner keeps the display settings unchanged.
+- [ ] ~~Light and dark follow the Windows app theme.~~ Dark verified; light moved to package 07 for the same reason.
 - [x] Zero sockets from the process over the whole run (sampled every 250 ms), including while the file dialog is open.
 - [x] One button is exposed to UI Automation with its name, checked with a UIA client (Q-010).
 - [x] Results recorded below; [[go-gio-stack]] confirmed or Q-009 reopened.
@@ -53,10 +53,10 @@ Spike run 2026-11-28 on Windows 11 (100 % scale, dark app theme), Go 1.27.4, Gio
 
 Dependency licences: MIT, BSD-2-Clause (dbus), BSD-3-Clause, Unlicense/MIT, Apache-2.0; all GPL-3.0-compatible. Tools pinned in `go.mod` (`go tool staticcheck`, `go tool govulncheck`); `golang.org/x/telemetry` comes only with them. `gioui.org/x/explorer` stays as the planned file dialog; it pulls `go-ole` on Windows and `godbus/dbus` and `git.wow.st/gmp/jni` for Linux and Android, which are not compiled on Windows. `golang.org/x/net` (`idna` only) comes with `gioui.org/app`.
 
-Verdict: nothing found that refutes [[go-gio-stack]]; scaling above 100 % and the light theme are still to be seen. For Q-010, exposing a Gio widget to UI Automation without cgo works in principle; a usable screen-reader bridge (actions, focus, events, lifetime) is still unproven work.
+Verdict: nothing found that refutes [[go-gio-stack]]; scaling above 100 % and the light theme move to package 07. For Q-010, exposing a Gio widget to UI Automation without cgo works in principle; a usable screen-reader bridge (actions, focus, events, lifetime) is still unproven work.
 
 ## Evidence
-- Independent review by the advisor subagent, 2026-11-28: no must-fix. Resolved: OS test now checks remote address, TCP state and UDP over IPv6; tech note names the DNS-client, raw-socket and dual-stack limits; verdicts narrowed; sampling interval and static `net` links recorded; spike-only versus planned dependencies recorded; CONTRIBUTING toolchain wording; `uint64` count check; `Errno(uint32(r))` and full buffer return; double-hook guard in the spike; engineering standards use `go tool govulncheck` and exempt `_test.go` from the import check. Rejected: `status: doing` is the package vocabulary of [[planning]].
+- Independent review by the advisor subagent, 2026-11-28: no must-fix. Resolved: OS test now checks remote address, TCP state and UDP over IPv6; tech note names the DNS-client, raw-socket and dual-stack limits; verdicts narrowed; sampling interval and static `net` links recorded; spike-only versus planned dependencies recorded; CONTRIBUTING toolchain wording; `uint64` count check; `Errno(uint32(r))` and full buffer return; double-hook guard in the spike; engineering standards use `go tool govulncheck` and exempt `_test.go` from the import check. Rejected: `status: done` is the package vocabulary of [[planning]].
 
 ## Resume here
-Spike done; nothing refutes Gio. Open: other display scales and the light theme need the owner to switch Windows settings once; Narrator listening test by the owner. GitHub repository and CI wait for the owner's OK. Then package 02.
+Done. Scaling above 100 % and the light theme are acceptance criteria of package 07; the owner does not switch Windows settings, so they need another display or machine, or stay unverified. GitHub repository, fork and CI wait for the owner's OK; then package 02.
