@@ -31,6 +31,7 @@ For browsing. Retrieval by area: `rg -l "^area:.*<area>" knowledge-base/decision
 - [[public-from-the-start]] — Open source and public from the first commit; licence in [[gpl-3-licence]]
 
 ## Net
+- [[process-wide-resolver]] — net.DefaultResolver with PreferGo and a VPN-bound Dial catches every in-process lookup, the library's too
 - [[vpn-kill-switch]] — Sockets, DNS and IPv6 only through the VPN; VPN gone means everything stops
 
 ## UI

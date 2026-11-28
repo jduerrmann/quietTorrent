@@ -15,7 +15,7 @@ Thanks for helping! quietTorrent is a small hobby project, so please keep change
 - New dependencies: pure Go, a one-line justification, and a GPL-3.0-compatible licence.
 - New logic and bug fixes start with a failing test ([engineering standards §3](knowledge-base/engineering-standards.md)).
 - Changes to the wire protocol, trackers, networking or the fork run the local seeder test (§5).
-- Checks must pass: `gofmt -l .` (no output), `go vet ./...`, `go tool staticcheck ./...`, `go tool govulncheck ./...`, `go test ./...`, and a build with `CGO_ENABLED=0`. `go test` never contacts the internet.
+- Checks must pass, all with `CGO_ENABLED=0` like the release: `gofmt -l .` (no output), `go vet ./...`, `go tool staticcheck ./...`, `go tool govulncheck ./...`, `go test ./...`, and a build with `CGO_ENABLED=0`. `go test` never contacts the internet.
 - User-facing changes get a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
 
 By contributing you agree that your contribution is licensed under GPL-3.0-only.

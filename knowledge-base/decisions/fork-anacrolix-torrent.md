@@ -29,4 +29,4 @@ The patch set implements [[engineering-standards]] §4 (allowlist, ignored reque
 - `NoUpload` without a fork — breaks [[never-upload]].
 
 ## Consequences
-Piece picking, storage and speed tuning come from upstream; magnet links and DHT become cheaper later ([[torrent-files-first]]). Upstream updates are rebased onto the patch set; the fork is a public GitHub fork ([[fork-on-public-github]]). The seeder test is allowlist-based and adversarial ([[seeder-byte-count-test]]). Requires Go 1.27 (toolchain download).
+Piece picking, storage and speed tuning come from upstream; magnet links and DHT become cheaper later ([[torrent-files-first]]). Upstream updates are rebased onto the patch set; the fork is a public GitHub fork ([[fork-on-public-github]]). The seeder test is allowlist-based and adversarial ([[seeder-byte-count-test]]). Requires Go 1.27 (toolchain download). Gate passed on 2026-11-28 ([[02-fork-gate]]).

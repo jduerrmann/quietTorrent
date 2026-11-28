@@ -75,9 +75,9 @@ This section is the single source for message lists and network settings; other 
 
 ### Nothing bypasses the VPN
 - **One place opens sockets.** Every TCP/UDP socket (peers, trackers, webseeds) is created through one dialer/listener that applies the VPN binding ([[vpn-kill-switch]]); no other code calls `net.Dial`, `net.Listen` or `http.DefaultClient`.
-- **DNS through the VPN.** Tracker and webseed host names are resolved by a resolver whose queries go through the bound dialer to the VPN's DNS server; never through the Windows system resolver. No VPN, no resolution.
+- **DNS through the VPN.** Tracker and webseed host names are resolved by a resolver whose queries go through the bound dialer to the VPN's DNS server; never through the Windows system resolver. No VPN, no resolution. Because the library calls `net.ResolveUDPAddr` for UDP trackers without a hook, this resolver is `net.DefaultResolver` itself, set at start with `PreferGo` and a VPN-bound `Dial` that ignores the server address it is given ([[process-wide-resolver]]).
 - **IPv6 only if tunnelled.** IPv6 peers and trackers are used only when the VPN adapter has a routable IPv6 address; otherwise IPv6 is off.
-- **No other network code.** The Gio window bundles its fonts and icons and has no network access of its own ([[go-gio-stack]]). In quietTorrent's own module, no package outside the dialer imports `net`, `net/http` or a resolver directly (`net/netip` is fine; `_test.go` files may use loopback sockets). Dependencies such as `golang.org/x/sys/windows` link `net` without opening sockets, so the static check covers only our direct imports; the OS socket list covers the rest. In the fork, every dial, listen, lookup and HTTP client goes through the injected dialer and resolver; no `net.Dial*`, `net.Listen*`, `net.Lookup*`, `net.DefaultResolver` or `http.DefaultClient` remains (§6 checklist).
+- **No other network code.** The Gio window bundles its fonts and icons and has no network access of its own ([[go-gio-stack]]). In quietTorrent's own module, no package outside the dialer imports `net`, `net/http` or a resolver directly (`net/netip` is fine; `_test.go` files may use loopback sockets). Dependencies such as `golang.org/x/sys/windows` link `net` without opening sockets, so the static check covers only our direct imports; the OS socket list covers the rest. In the fork, every dial, listen, lookup and HTTP client goes through the injected dialer and resolver; no `net.Dial*`, `net.Listen*`, `net.Lookup*`, `net.Resolve*`, `net.Resolver{}` or `http.DefaultClient` remains except where [[process-wide-resolver]] covers it (§6 checklist).
 - **Sockets the dialer cannot see.** A recording dialer only sees what passes it. Package 01 and the seeder test also list the process's own sockets from the OS (TCP and UDP tables for the process ID) and fail on any socket the dialer did not record. Two suspects are checked there: shell extensions loaded by the Windows file dialog, and Windows certificate verification for HTTPS trackers fetching intermediates or revocation lists.
 
 ## 5. Local seeder test
@@ -119,7 +119,7 @@ A manual real-swarm check with the Debian test torrent is optional per release, 
 **Checklist for an upstream update of the fork:**
 
 1. Read the upstream changelog and diff since the pinned commit.
-2. Search the diff for new message types and extension names, new writes outside the single write point, and new `net.Dial`, `net.Listen`, `http.Client`, resolver or port-mapping code.
+2. Search the diff for new message types and extension names, new writes outside the single write point, and new `net.Dial`, `net.Listen`, `net.Lookup`, `net.Resolve`, `net.Resolver`, `http.Client`, TLS or port-mapping code.
 3. Rebase the patch set; update `tech-fork-patches.md`.
 4. `go tool govulncheck ./...`, the full checks of `AGENTS.md` rule 12, the seeder test.
 5. Advisor review of the result (`AGENTS.md` rule 11) before the new pin is committed.

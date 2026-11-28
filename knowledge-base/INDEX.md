@@ -17,7 +17,7 @@ Entry point for agents and the owner. Working rules: root `AGENTS.md`. Conventio
 | Any code change | root `AGENTS.md`, [[engineering-standards]] (§1 size, §3 test first) |
 | Wire messages, the allowlist, the fork's patch set | [[never-upload]], [[fork-anacrolix-torrent]], [[fork-on-public-github]], [[engineering-standards]] §4–6, [[anacrolix-torrent]] |
 | Trackers, .torrent files, magnet links, DHT | [[torrent-files-first]], [[engineering-standards]] §4, [[glossary]] |
-| Sockets, DNS, VPN, kill switch, Proton VPN | [[vpn-kill-switch]], [[engineering-standards]] §4, [[open-questions]] Q-003 |
+| Sockets, DNS, VPN, kill switch, Proton VPN | [[vpn-kill-switch]], [[process-wide-resolver]], [[engineering-standards]] §4, [[open-questions]] Q-003 |
 | Seeder test, leak checks | [[seeder-byte-count-test]], [[engineering-standards]] §5, [[tech-process-sockets]] |
 | Downloads, resume data, settings | [[download-defaults]], [[engineering-standards]] §2 |
 | Window, texts, look, accessibility | [[go-gio-stack]], [[bilingual-de-en]], [[plain-own-look]], [[open-questions]] Q-010 |
