@@ -1,4 +1,4 @@
-module quiettorrent
+module github.com/jduerrmann/quietTorrent
 
 go 1.27.0
 

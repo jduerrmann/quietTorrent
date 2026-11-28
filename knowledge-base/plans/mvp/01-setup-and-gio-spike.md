@@ -16,7 +16,7 @@ A Go module that builds with `CGO_ENABLED=0` and passes all checks, plus a throw
 
 ## Scope
 - Files/areas: `go.mod`, `go.sum`, `internal/sockets/` (list the process's own TCP/UDP sockets from Windows; reused by the seeder test in package 03), `spikes/gio/` (throwaway window), this package note.
-- Module path `quiettorrent` until the GitHub repository exists; renamed then.
+- Module path `quiettorrent` until the GitHub repository existed; now `github.com/jduerrmann/quietTorrent`.
 - Spike code is exempt from test-first ([[engineering-standards]] §3); `internal/sockets` parsing is not.
 - Out of scope: GitHub repository and CI workflow (need the owner's OK, done when the repository is created), engine, real window design (package 07 starts with a planning page).
 

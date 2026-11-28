@@ -29,7 +29,7 @@ import (
 	"gioui.org/x/explorer"
 	"golang.org/x/sys/windows/registry"
 
-	"quiettorrent/internal/sockets"
+	"github.com/jduerrmann/quietTorrent/internal/sockets"
 )
 
 const buttonLabel = "Torrent öffnen …"

@@ -21,7 +21,7 @@ The repository is public from the start. Every commit is visible; the first rele
 - Stay private — no upkeep for others, but the exe may not be passed on without the fork's sources.
 
 ## Consequences
-- Nothing personal goes into the repository: no real downloads (rule 6), no account names, no details of the owner's machine beyond what the project needs. Creating the GitHub repository and the first push are outward actions the owner approves.
+- Nothing personal goes into the repository: no real downloads (rule 6), no account names, no details of the owner's machine beyond what the project needs. The repository is `github.com/jduerrmann/quietTorrent` (created 2026-11-28, private vulnerability reporting on).
 - The README names legitimate uses (metered or upload-restricted links, privacy), states that the tool does not change the legal status of any content, and says plainly what quietTorrent does on the wire. The peer ID is honest.
 - Expect pushback from parts of the BitTorrent community and bans on private trackers; the README says so.
 - CI on GitHub Actions starts once the remote exists (`AGENTS.md` rule 12).

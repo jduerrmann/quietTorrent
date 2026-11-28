@@ -21,4 +21,4 @@ The fork is a public GitHub fork of `anacrolix/torrent` on the owner's account. 
 - Copy under `third_party/` in this repository — every update by hand; the advisor advised against it.
 
 ## Consequences
-The fork shows only the patches and satisfies MPL-2.0 from the start. Creating the fork on GitHub is an outward action the owner does or approves. The `replace` pin and the patch list (`tech/tech-fork-patches.md`) are created in package 02 of [[plan-map]].
+The fork shows only the patches and satisfies MPL-2.0 from the start. The fork is `github.com/jduerrmann/torrent`, created on 2026-11-28 with the owner's OK. The `replace` pin and the patch list (`tech/tech-fork-patches.md`) are created in package 02 of [[plan-map]].
