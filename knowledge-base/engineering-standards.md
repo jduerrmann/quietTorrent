@@ -3,7 +3,7 @@ type: note
 tags: [process, engineering, quality, testing]
 status: active
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 source: conversation; leak and upstream sections added after review 2026-11-28
 ---
 
@@ -66,7 +66,7 @@ This section is the single source for message lists and network settings; other 
 
 ### Peers and trackers
 - **Honest identity.** The peer ID uses quietTorrent's own Azureus-style prefix and version, and the HTTP user agent names quietTorrent; neither imitates another client. The prefix is fixed in package 04.
-- **Outgoing allowlist.** The client may send only: handshake (extension-protocol bit only), keep-alive, interested, not interested, request, cancel, extended handshake (advertising only `ut_metadata`, without `metadata_size`, `yourip`, `upload_only`), `ut_metadata` request. In the fork ([[fork-anacrolix-torrent]]) a filter at the single write point enforces this fail-closed: any other message ID or extended ID is dropped, the connection closed and the event logged (message type only).
+- **Outgoing allowlist.** The client may send only: handshake (extension-protocol bit only), keep-alive, interested, not interested, request, cancel, extended handshake (exactly the key `m` holding only `ut_metadata`: no `v`, `reqq`, `e`, `p`, `metadata_size`, `yourip`, `ipv4`, `ipv6`, `upload_only`), `ut_metadata` request. In the fork ([[fork-anacrolix-torrent]]) a filter at the single write point enforces this fail-closed: any other message ID or extended ID is dropped, the connection closed and the event logged (message type only).
 - **Ignored, not answered:** incoming `request`, `ut_metadata` request and BEP 52 `hash request`; no storage read happens for them.
 - **Off:** uTP, DHT, PEX, holepunch, UPnP/NAT-PMP port mapping on the LAN router, seeding.
 - **Trackers:** `uploaded=0`, `stopped` on completion, no announce and no scrape afterwards.
@@ -82,7 +82,7 @@ This section is the single source for message lists and network settings; other 
 
 ## 5. Local seeder test
 
-The proof for [[never-upload]]. Run on every change to wire, discovery, networking code or the fork; it is part of `go test ./...`. All test data (files, torrents) is generated in a temp folder at test time.
+The proof for [[never-upload]]. Run on every change to wire, discovery, networking code or the fork; it is part of `go test ./...` (until package 04 turns it green, its download scenarios and static checks sit behind the build tag `seedertest`, [[03-seeder-test]]). All test data (files, torrents) is generated in a temp folder at test time.
 
 - A test seeder and tracker on localhost serve a generated file (several MB, random bytes); the test peer parses every frame the client sends.
 - **Allowlist, not denylist:** the test fails on any message ID or extended ID outside the allowlist in §4, unknown IDs included; it asserts the exact reserved bits and the exact keys of the extended handshake.

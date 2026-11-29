@@ -2,7 +2,7 @@
 type: moc
 tags: [index]
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 source: conversation
 ---
 
@@ -44,6 +44,7 @@ Entry point for agents and the owner. Working rules: root `AGENTS.md`. Conventio
 ## Tech
 
 - [[tech-process-sockets]] — `internal/sockets`: the process's TCP/UDP sockets from Windows, for the leak check
+- [[tech-seeder-test]] — `internal/seedertest`: local seeder test with allowlist, adversarial peers, recording hooks; how to run it
 
 ## Research
 
