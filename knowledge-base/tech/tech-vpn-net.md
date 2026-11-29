@@ -4,8 +4,8 @@ area: net
 tags: [vpn, dialer, dns, kill-switch, ipv6, windows]
 status: active
 created: 2026-11-28
-updated: 2026-11-28
-source: conversation (package 05)
+updated: 2026-11-29
+source: conversation (packages 05, 04)
 ---
 
 # VPN-bound networking
@@ -18,13 +18,14 @@ source: conversation (package 05)
 - **IPv6 only if tunnelled.** A v6 address, `tcp6` or `udp6` is refused with `ErrFamilyOff` unless the binding has a routable IPv6 address.
 - **Destinations inside the tunnel.** Loopback, link-local, multicast, broadcast, unspecified and zoned destinations are refused (`ErrNoRoute`), on dial and on every UDP `WriteTo`, because the library picks UDP tracker addresses per datagram.
 - **DNS through the tunnel.** `DialDNS` ignores the server Go passes and dials the binding's first DNS server on port 53 through the same bound path; no server means `ErrNoDNS`. The UDP conn it returns stays a `net.PacketConn`, which Go's resolver needs to frame queries as UDP. `go.mod` has `godebug netdns=go`, so every resolver in the process uses Go's DNS client ([[netgo-resolver]]).
+- **Allowlist on every peer connection.** `PeerDialer(report)` returns its conns wrapped by `Filtered`: every write passes `internal/wirefilter`, and the first forbidden frame is not written, closes the connection and is passed to `report` (message type only) ([[outgoing-frame-filter]]). After a violation or a failed write every later write fails. The wrapper embeds the `net.Conn` interface, so no `ReadFrom` fast path bypasses `Write`.
 - **Kill switch.** Each binding is a generation. When the binding goes away or changes (index, address or DNS), the old generation's context is cancelled (dials in flight stop) and every conn and packet conn opened in it is closed. A socket that finishes dialling after that is closed on registration. An unchanged list keeps every connection.
 
 ## Structure
 - `select.go` (pure, any OS): `Interface`, `Binding`, `Pick(ifs, match)`, `IsProton`, `routable`. Rules in [[vpn-adapter-detection]].
 - `ifaces_windows.go`: `Interfaces()` from `GetAdaptersAddresses`; only addresses in the DAD state "preferred", plus each adapter's DNS list.
 - `guard_windows.go`: `Guard`, `New`, `InstallDefaultResolver`, `Update`, `Watch`, `Current`; generations and their bookkeeping.
-- `dial_windows.go`: `DialContext`, `DialDNS`, `ListenPacket`, `PeerDialer`, and the conn wrappers that leave the books on `Close`.
+- `dial_windows.go`: `DialContext`, `DialDNS`, `ListenPacket`, `PeerDialer`, `Filtered`, and the conn wrappers that leave the books on `Close`.
 - `bind_windows.go`: the `unicastIf` socket option.
 
 Data flow: `Watch` calls the list function at the interval the caller passes, runs `Pick` and swaps the generation on change; a failing list counts as down; when `Watch` ends the guard is down. Polling is enough because the binding, not the poll, prevents leaks; the interval is only the reaction time. Host names in `DialContext` are resolved by the guard's own `net.Resolver{PreferGo, Dial: DialDNS}` and the allowed addresses are tried one after another.
@@ -34,7 +35,7 @@ Data flow: `Watch` calls the list function at the interval the caller passes, ru
 |---|---|
 | `ClientConfig.TrackerDialContext`, `HTTPDialContext` | `DialContext` |
 | `ClientConfig.TrackerListenPacket` | `ListenPacket` |
-| `Client.AddDialer` | `PeerDialer()` (network `tcp`; the library tries every dialer for every peer) |
+| `Client.AddDialer` | `PeerDialer(report)` (network `tcp`; the library tries every dialer for every peer) |
 | `net.DefaultResolver` (UDP tracker names) | `InstallDefaultResolver(g)` once at start |
 | `Client.AddListener` | none: `AcceptPeerConnections = false` ([[no-incoming-connections-mvp]]) |
 

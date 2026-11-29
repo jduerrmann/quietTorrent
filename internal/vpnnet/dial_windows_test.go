@@ -1,8 +1,10 @@
 package vpnnet
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"io"
 	"net"
 	"net/netip"
 	"strconv"
@@ -10,6 +12,8 @@ import (
 	"time"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/jduerrmann/quietTorrent/internal/wirefilter"
 )
 
 func TestNilGuardRefusesEverything(t *testing.T) {
@@ -23,7 +27,7 @@ func TestNilGuardRefusesEverything(t *testing.T) {
 	if _, err := g.ListenPacket("udp4", ":0"); !errors.Is(err, ErrDown) {
 		t.Errorf("ListenPacket: %v", err)
 	}
-	if _, err := g.PeerDialer().Dial(context.Background(), "192.0.2.1:6881"); !errors.Is(err, ErrDown) {
+	if _, err := g.PeerDialer(nil).Dial(context.Background(), "192.0.2.1:6881"); !errors.Is(err, ErrDown) {
 		t.Errorf("PeerDialer: %v", err)
 	}
 	if _, ok := g.Current(); ok {
@@ -101,7 +105,7 @@ func TestPeerDialerDialsThroughTheTunnel(t *testing.T) {
 	srv := echoServer(t, "tcp4", "127.0.0.1:0")
 	g := testGuard(53)
 	g.set(loopBinding(t, "127.0.0.2"), true)
-	d := g.PeerDialer()
+	d := g.PeerDialer(nil)
 	if d.DialerNetwork() != "tcp" {
 		t.Fatalf("DialerNetwork = %q", d.DialerNetwork())
 	}
@@ -110,9 +114,80 @@ func TestPeerDialerDialsThroughTheTunnel(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	echoes(t, c)
+	c.SetDeadline(time.Now().Add(waitLimit))
+	hs := peerHandshake()
+	if _, err := c.Write(hs); err != nil {
+		t.Fatal(err)
+	}
+	buf := make([]byte, len(hs))
+	if _, err := io.ReadFull(c, buf); err != nil || !bytes.Equal(buf, hs) {
+		t.Fatalf("echo = %x, %v", buf, err)
+	}
 	if _, err := d.Dial(context.Background(), "[2001:db8::1]:6881"); !errors.Is(err, ErrFamilyOff) {
 		t.Errorf("IPv6 peer without tunnelled IPv6: %v", err)
+	}
+}
+
+// peerHandshake is a BEP 3 handshake with only the BEP 10 extension bit.
+func peerHandshake() []byte {
+	b := append([]byte{19}, "BitTorrent protocol"...)
+	b = append(b, 0, 0, 0, 0, 0, 0x10, 0, 0)
+	return append(b, make([]byte, 40)...)
+}
+
+// TestPeerConnectionClosesOnAForbiddenFrame: a frame outside the allowlist
+// never reaches the peer and closes the connection; the frames before it do.
+func TestPeerConnectionClosesOnAForbiddenFrame(t *testing.T) {
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	got := make(chan []byte, 1)
+	go func() {
+		s, err := ln.Accept()
+		if err != nil {
+			got <- nil
+			return
+		}
+		defer s.Close()
+		s.SetDeadline(time.Now().Add(waitLimit))
+		b, _ := io.ReadAll(s) // until the client closes
+		got <- b
+	}()
+	g := testGuard(53)
+	g.set(loopBinding(t, "127.0.0.2"), true)
+	var reported []string
+	c, err := g.PeerDialer(func(v *wirefilter.Violation) { reported = append(reported, v.What) }).
+		Dial(context.Background(), ln.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	defer func() {
+		if len(reported) != 1 || reported[0] != "have" {
+			t.Errorf("reported %q, want exactly one report naming have", reported)
+		}
+	}()
+	interested := []byte{0, 0, 0, 1, 2}
+	have := []byte{0, 0, 0, 5, 4, 0, 0, 0, 7}
+	if _, err := c.Write(append(peerHandshake(), interested...)); err != nil {
+		t.Fatal(err)
+	}
+	var v *wirefilter.Violation
+	if _, err := c.Write(have); !errors.As(err, &v) {
+		t.Fatalf("have: err %v, want a violation", err)
+	}
+	if _, err := c.Write(interested); err == nil {
+		t.Error("write after the violation succeeded")
+	}
+	select {
+	case b := <-got:
+		if want := append(peerHandshake(), interested...); !bytes.Equal(b, want) {
+			t.Errorf("peer received %x, want only the handshake and interested", b)
+		}
+	case <-time.After(waitLimit):
+		t.Fatal("connection not closed after the forbidden frame")
 	}
 }
 

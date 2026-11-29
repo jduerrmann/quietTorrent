@@ -1,4 +1,4 @@
-//go:build windows && seedertest
+//go:build windows
 
 package seedertest
 

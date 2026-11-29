@@ -4,7 +4,7 @@ area: wire
 tags: [protocol, fork, library]
 status: active
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 source: conversation (owner choice on Q-001) and advisor review 2026-11-28
 ---
 
@@ -29,4 +29,4 @@ The patch set implements [[engineering-standards]] §4 (allowlist, ignored reque
 - `NoUpload` without a fork — breaks [[never-upload]].
 
 ## Consequences
-Piece picking, storage and speed tuning come from upstream; magnet links and DHT become cheaper later ([[torrent-files-first]]). Upstream updates are rebased onto the patch set; the fork is a public GitHub fork ([[fork-on-public-github]]). The seeder test is allowlist-based and adversarial ([[seeder-byte-count-test]]). Requires Go 1.27 (toolchain download). Gate passed on 2026-11-28 ([[02-fork-gate]]).
+Piece picking, storage and speed tuning come from upstream; magnet links and DHT become cheaper later ([[torrent-files-first]]). Upstream updates are rebased onto the patch set; the fork is a public GitHub fork ([[fork-on-public-github]]). The seeder test is allowlist-based and adversarial ([[seeder-byte-count-test]]). Requires Go 1.27 (toolchain download). Gate passed on 2026-11-28 ([[02-fork-gate]]). The location in condition 1 is superseded by [[outgoing-frame-filter]] (2026-11-29): the check sits on the peer connection in our module, not at a write point in the fork.

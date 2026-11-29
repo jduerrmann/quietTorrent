@@ -2,10 +2,14 @@ package vpnnet
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net"
 	"net/netip"
 	"strconv"
+	"sync"
+
+	"github.com/jduerrmann/quietTorrent/internal/wirefilter"
 )
 
 // families reports which address families a network name allows.
@@ -191,16 +195,69 @@ func listenPort(address string) (uint16, error) {
 
 // PeerDialer is the dialer for the library's Client.AddDialer. The library
 // tries every dialer for every peer, so one "tcp" dialer covers both
-// families; DialContext refuses IPv6 unless it is tunnelled.
-type PeerDialer struct{ g *Guard }
+// families; DialContext refuses IPv6 unless it is tunnelled. Every peer
+// connection writes through the outgoing allowlist.
+type PeerDialer struct {
+	g      *Guard
+	report func(*wirefilter.Violation)
+}
 
-func (g *Guard) PeerDialer() PeerDialer { return PeerDialer{g} }
+// PeerDialer returns the peer dialer; report, if not nil, is called once per
+// connection the allowlist closes, so a missed source in the fork shows up.
+func (g *Guard) PeerDialer(report func(*wirefilter.Violation)) PeerDialer {
+	return PeerDialer{g, report}
+}
 
 func (d PeerDialer) Dial(ctx context.Context, addr string) (net.Conn, error) {
-	return d.g.DialContext(ctx, "tcp", addr)
+	c, err := d.g.DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return nil, err
+	}
+	return Filtered(c, d.report), nil
 }
 
 func (PeerDialer) DialerNetwork() string { return "tcp" }
+
+// Filtered wraps a peer connection so every write passes the outgoing
+// allowlist; the first forbidden frame is reported, never written, and
+// closes the connection. Embedding the net.Conn interface hides ReadFrom and
+// similar fast paths that would bypass Write.
+func Filtered(c net.Conn, report func(*wirefilter.Violation)) net.Conn {
+	return &filteredConn{Conn: c, f: wirefilter.New(), report: report}
+}
+
+type filteredConn struct {
+	net.Conn
+	report func(*wirefilter.Violation)
+	mu     sync.Mutex
+	f      *wirefilter.Filter
+	err    error // set once; every later write fails with it
+}
+
+func (c *filteredConn) Write(p []byte) (int, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.err != nil {
+		return 0, c.err
+	}
+	out, err := c.f.Check(p)
+	if len(out) > 0 {
+		if _, werr := c.Conn.Write(out); werr != nil {
+			c.err = werr
+			return 0, werr
+		}
+	}
+	if err != nil {
+		c.err = err
+		_ = c.Conn.Close()
+		var v *wirefilter.Violation
+		if c.report != nil && errors.As(err, &v) {
+			c.report(v)
+		}
+		return 0, err
+	}
+	return len(p), nil
+}
 
 // conn, udpConn and packetConn leave the guard's books when closed.
 type conn struct {

@@ -65,11 +65,12 @@ Keep this logic in pure functions without sockets, so it runs in `go test` and f
 This section is the single source for message lists and network settings; other notes link here.
 
 ### Peers and trackers
-- **Honest identity.** The peer ID uses quietTorrent's own Azureus-style prefix and version, and the HTTP user agent names quietTorrent; neither imitates another client. The prefix is fixed in package 04.
-- **Outgoing allowlist.** The client may send only: handshake (extension-protocol bit only), keep-alive, interested, not interested, request, cancel, extended handshake (exactly the key `m` holding only `ut_metadata`: no `v`, `reqq`, `e`, `p`, `metadata_size`, `yourip`, `ipv4`, `ipv6`, `upload_only`), `ut_metadata` request. In the fork ([[fork-anacrolix-torrent]]) a filter at the single write point enforces this fail-closed: any other message ID or extended ID is dropped, the connection closed and the event logged (message type only).
+- **Honest identity.** The peer ID uses quietTorrent's own Azureus-style prefix and version, and the HTTP user agent names quietTorrent; neither imitates another client. Peer ID prefix `-QU` plus four version digits (`-QU0010-` for 0.1.0); user agent `quietTorrent/<version>`.
+- **Outgoing allowlist.** The client may send only: handshake (extension-protocol bit only), keep-alive, interested, not interested, request, cancel, extended handshake (exactly the key `m` holding only `ut_metadata`: no `v`, `reqq`, `e`, `p`, `metadata_size`, `yourip`, `ipv4`, `ipv6`, `upload_only`), `ut_metadata` request. A stream filter on every peer connection in quietTorrent's own module enforces this fail-closed ([[outgoing-frame-filter]]): any other message ID or extended ID is not written, the connection is closed and the event logged (message type only). The fork's patches remove the sources; the filter is the backstop.
 - **Ignored, not answered:** incoming `request`, `ut_metadata` request and BEP 52 `hash request`; no storage read happens for them.
-- **Off:** uTP, DHT, PEX, holepunch, UPnP/NAT-PMP port mapping on the LAN router, seeding.
-- **Trackers:** `uploaded=0`, `stopped` on completion, no announce and no scrape afterwards.
+- **Off:** uTP, DHT, PEX, holepunch, the BEP 6 fast extension, the BEP 52 v2 upgrade (hybrid torrents run as v1, one announce per tracker), UPnP/NAT-PMP port mapping on the LAN router, seeding.
+- **Trackers:** `uploaded=0`, no `completed` event, `stopped` on completion, no announce and no scrape afterwards.
+- **TLS:** every certificate is verified by Go against embedded roots, never by the Windows verifier ([[fallback-roots]]).
 - **Untrusted peers.** Message lengths are bounded before allocating; malformed messages close the connection; bencode decoding has a depth and size limit.
 - **Timeouts everywhere.** Every connection, handshake and tracker request has a deadline.
 
@@ -82,7 +83,7 @@ This section is the single source for message lists and network settings; other 
 
 ## 5. Local seeder test
 
-The proof for [[never-upload]]. Run on every change to wire, discovery, networking code or the fork; it is part of `go test ./...` (until package 04 turns it green, its download scenarios and static checks sit behind the build tag `seedertest`, [[03-seeder-test]]). All test data (files, torrents) is generated in a temp folder at test time.
+The proof for [[never-upload]]. Run on every change to wire, discovery, networking code or the fork; it is part of `go test ./...` ([[tech-seeder-test]]). All test data (files, torrents) is generated in a temp folder at test time.
 
 - A test seeder and tracker on localhost serve a generated file (several MB, random bytes); the test peer parses every frame the client sends.
 - **Allowlist, not denylist:** the test fails on any message ID or extended ID outside the allowlist in §4, unknown IDs included; it asserts the exact reserved bits and the exact keys of the extended handshake.
@@ -101,9 +102,9 @@ Every invariant in `AGENTS.md` rule 5 has a case; a new invariant gets a case be
 |---|---|
 | Never upload | adversarial peer, byte budget, storage-read count |
 | Honest identity | peer ID prefix and tracker user agent asserted |
-| Fail closed | allowlist check on every frame, unknown IDs |
-| Leave the swarm | tracker `stopped`, nothing afterwards, connections closed |
-| Nothing bypasses the VPN | recording dialer, listener and resolver; IPv6 off without tunnel; kill-switch case drops the adapter mid-download |
+| Fail closed | allowlist check on every frame, unknown IDs, a peer arriving mid-download; the filter's own tests and a forbidden frame closing a real peer connection (`internal/wirefilter`, `internal/vpnnet`) |
+| Leave the swarm | tracker `stopped` and no `completed`, nothing afterwards, connections closed, a dial in flight at completion sends nothing |
+| Nothing bypasses the VPN | recording dialer, listener and resolver; IPv6 refused at the dialer and no IPv6 socket without tunnel; kill-switch case drops the adapter mid-download |
 | Only Go touches the network | import check in our module, symbol check in the fork, OS socket list of the process matches the recording dialer |
 | Local first | recording dialer shows no connection before the first user action, except resuming downloads the user started earlier |
 

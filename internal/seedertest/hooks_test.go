@@ -1,4 +1,4 @@
-//go:build windows && seedertest
+//go:build windows
 
 package seedertest
 
@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/jduerrmann/quietTorrent/internal/sockets"
+	"github.com/jduerrmann/quietTorrent/internal/vpnnet"
+	"github.com/jduerrmann/quietTorrent/internal/wirefilter"
 )
 
 // netEvent is one call of a network hook the client was given.
@@ -39,9 +41,71 @@ type netRec struct {
 	localTCP map[netip.AddrPort]bool
 	localUDP map[netip.AddrPort]bool
 	down     bool
+	// Dials to holdAddr wait for release, so one is still in flight when the
+	// download completes.
+	holdAddr netip.AddrPort
+	release  chan struct{}
+	held     []heldDial
+	// violations are the frames the outgoing filter refused: a source the
+	// fork still has, which the filter hides from the test peers.
+	violations []string
+}
+
+func (r *netRec) violation(v *wirefilter.Violation) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.violations = append(r.violations, v.What)
+}
+
+func (r *netRec) Violations() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]string(nil), r.violations...)
+}
+
+// heldDial is one dial the hook held back.
+type heldDial struct {
+	Start, End time.Time
+	Err        error // the context error if the client gave up before the release
 }
 
 var errRefused = errors.New("seedertest: refused by recording hook")
+
+func (r *netRec) holdDials(ap netip.AddrPort) {
+	r.holdAddr, r.release = ap, make(chan struct{})
+}
+
+// releaseHeld lets held dials proceed and returns those that ended so far.
+func (r *netRec) releaseHeld() []heldDial {
+	if r.release == nil {
+		return nil
+	}
+	close(r.release)
+	time.Sleep(200 * time.Millisecond) // fixed wait: lets a released dial record its end
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]heldDial(nil), r.held...)
+}
+
+// hold blocks a dial to the held address until release or the client gives up.
+func (r *netRec) hold(ctx context.Context, ap netip.AddrPort) error {
+	if r.release == nil || ap != r.holdAddr {
+		return nil
+	}
+	h := heldDial{Start: time.Now()}
+	var err error
+	select {
+	case <-r.release:
+	case <-ctx.Done():
+		err = ctx.Err()
+		h.Err = err
+	}
+	h.End = time.Now()
+	r.mu.Lock()
+	r.held = append(r.held, h)
+	r.mu.Unlock()
+	return err
+}
 
 func newNetRec(peers []netip.AddrPort, httpTracker, udpTracker netip.AddrPort) *netRec {
 	r := &netRec{peers: map[netip.AddrPort]bool{}, httpTracker: httpTracker, udpTracker: udpTracker,
@@ -124,14 +188,20 @@ func (d peerDialer) Dial(ctx context.Context, addr string) (net.Conn, error) {
 	if err := d.r.admit("peer-dial", addr, reason == "", reason); err != nil {
 		return nil, err
 	}
-	c, err := dialTCP4(ctx, ap)
-	if err == nil {
-		d.r.keep(c)
+	if err := d.r.hold(ctx, ap); err != nil {
+		return nil, err
 	}
-	return c, err
+	c, err := dialTCP4(ctx, ap)
+	if err != nil {
+		return nil, err
+	}
+	d.r.keep(c)
+	// The same outgoing allowlist the VPN-bound peer dialer applies.
+	return vpnnet.Filtered(c, d.r.violation), nil
 }
 
-func (peerDialer) DialerNetwork() string { return "tcp4" }
+// DialerNetwork matches vpnnet.PeerDialer: one dialer for both families.
+func (peerDialer) DialerNetwork() string { return "tcp" }
 
 // trackerDial resolves through the process resolver (the test DNS), as the
 // VPN-bound dialer resolves through the tunnel.

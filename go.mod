@@ -7,6 +7,9 @@ toolchain go1.27.4
 // Every resolver uses Go's DNS client, never Windows DNS out of process (knowledge-base/decisions/netgo-resolver.md).
 godebug netdns=go
 
+// Go's verifier checks every certificate against embedded roots, never the Windows verifier (knowledge-base/decisions/fallback-roots.md).
+godebug x509usefallbackroots=1
+
 tool (
 	golang.org/x/vuln/cmd/govulncheck
 	honnef.co/go/tools/cmd/staticcheck
@@ -16,6 +19,7 @@ require (
 	gioui.org v0.10.3
 	gioui.org/x v0.10.3
 	github.com/anacrolix/torrent v1.63.0
+	golang.org/x/crypto/x509roots/fallback v0.0.0-20261123192653-4dc4fb521066
 	golang.org/x/sys v0.50.0
 )
 
@@ -120,4 +124,4 @@ require (
 	zombiezen.com/go/sqlite v0.13.1 // indirect
 )
 
-replace github.com/anacrolix/torrent => github.com/jduerrmann/torrent v0.0.0-20261117102504-876900f38c65
+replace github.com/anacrolix/torrent => github.com/jduerrmann/torrent v0.0.0-20261129173006-6b7042d134cd

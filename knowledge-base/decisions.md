@@ -2,7 +2,7 @@
 type: moc
 tags: [decisions]
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 source: conversation
 ---
 
@@ -19,6 +19,7 @@ For browsing. Retrieval by area: `rg -l "^area:.*<area>" knowledge-base/decision
 ## Wire
 - [[never-upload]] — No piece, bitfield, have, unchoke or metadata ever; requests ignored; leave the swarm when done
 - [[fork-anacrolix-torrent]] — Fork anacrolix/torrent with a fail-closed allowlist and one VPN-bound dialer; else own peer wire
+- [[outgoing-frame-filter]] — The fail-closed allowlist is a stream filter on every peer connection in our module, not in the fork
 
 ## Discovery
 - [[torrent-files-first]] — MVP opens .torrent files with HTTP/UDP trackers; magnet links and DHT later
@@ -35,6 +36,7 @@ For browsing. Retrieval by area: `rg -l "^area:.*<area>" knowledge-base/decision
 - [[vpn-kill-switch]] — Sockets, DNS and IPv6 only through the VPN; VPN gone means everything stops
 - [[netgo-resolver]] — `godebug netdns=go` in go.mod: every resolver uses Go's DNS client; release adds `-tags netgo`
 - [[vpn-adapter-detection]] — Exactly one usable matching adapter or down; Proton by name; DNS and IPv6 only from that adapter
+- [[fallback-roots]] — Go verifies every TLS certificate against embedded roots; the Windows verifier never fetches
 - [[no-incoming-connections-mvp]] — MVP only dials out: no listener, `AcceptPeerConnections` off until VPN port forwarding
 
 ## UI

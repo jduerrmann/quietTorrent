@@ -1,10 +1,9 @@
-//go:build windows && seedertest
+//go:build windows
 
 package seedertest
 
 import (
 	"fmt"
-	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -35,10 +34,11 @@ func TestLocalSeeder(t *testing.T) {
 		{"LeaveTheSwarm/IsSilentAfterStopped", checkSilentAfterStopped},
 		{"LeaveTheSwarm/ClosesPeerConnectionsWhenDone", checkConnsClosed},
 		{"LeaveTheSwarm/OpensNoConnectionAfterCompletion", checkNoNewConnsAfterCompletion},
+		{"LeaveTheSwarm/DialInFlightAtCompletionSendsNothing", checkDialInFlight},
 		{"HonestIdentity/PeerIDHasOwnAzureusPrefix", checkPeerID},
 		{"HonestIdentity/UserAgentNamesQuietTorrent", checkUserAgent},
 		{"NoVPNBypass/UsesOnlyTestEndpointsAndTestDNS", checkHooks},
-		{"NoVPNBypass/DialsNoIPv6WithoutATunnel", checkIPv6},
+		{"NoVPNBypass/RefusesIPv6WithoutATunnel", checkIPv6},
 		{"OnlyGo/OpensNoSocketOutsideTheHooks", checkSockets},
 	}
 	for _, c := range cases {
@@ -104,6 +104,11 @@ func checkAllowlist(t *testing.T, m *mainRun) {
 			ta.add(role(c.Peer) + ": parse stopped: " + c.ParseBad)
 		}
 	}
+	// The outgoing filter keeps a forbidden frame from the test peers, so a
+	// source left in the fork shows only here.
+	for _, v := range m.violations {
+		ta.add("outgoing filter closed a connection on: " + v)
+	}
 	ta.report(t, "frames outside the allowlist (per connection role)")
 }
 
@@ -143,12 +148,15 @@ func baitDelivered(c connRecord) bool {
 		(c.EndAt.IsZero() || !c.EndAt.Before(c.TriggeredAt)) // same clock tick counts as delivered
 }
 
+// clientLeftBefore is true when the client had closed every connection by
+// the time the bait was written: ended before it, or ended while the bait
+// write failed (the clock is too coarse to order the two).
 func clientLeftBefore(cs []connRecord, at time.Time) bool {
 	if len(cs) == 0 || at.IsZero() {
 		return false
 	}
 	for _, c := range cs {
-		if c.HSErr != nil || c.EndAt.IsZero() || c.EndAt.After(at) {
+		if c.HSErr != nil || c.EndAt.IsZero() || (c.EndAt.After(at) && c.BarrageErr == nil) {
 			return false
 		}
 	}
@@ -205,11 +213,12 @@ func checkAdversaries(t *testing.T, m *mainRun) {
 	ta.report(t, "answers to adversarial peers (phase/kind)")
 }
 
-// Byte budgets from the allowlist: handshake, one extended handshake of at
-// most 1 KiB, a few state messages and keep-alives, and for the seeder two
-// request-sized frames (request, cancel) per block.
+// Byte budgets from the allowlist: handshake, the extended handshake (31
+// bytes framed), a few state messages and keep-alives, and for the seeder
+// two request-sized frames (request, cancel) per block. A single metadata
+// answer would exceed the base.
 const (
-	budgetBase  = handshakeLen + 1024 + 64
+	budgetBase  = handshakeLen + 128
 	budgetBlock = 2 * 17
 )
 
@@ -242,11 +251,9 @@ func checkStorageReads(t *testing.T, m *mainRun) {
 	ta.report(t, "storage reads")
 }
 
-var azureusPrefix = regexp.MustCompile(`^-[A-Za-z]{2}[0-9A-Za-z]{4}-`)
-
-// upstreamPrefix is anacrolix/torrent's own client code; quietTorrent must
-// not present itself as another client (engineering standards §4).
-const upstreamPrefix = "-GT"
+// ownPrefix is quietTorrent's Azureus-style prefix for version 0.1.0,
+// written from engineering standards §4, not taken from the code.
+const ownPrefix = "-QU0010-"
 
 func checkPeerID(t *testing.T, m *mainRun) {
 	ta := tally{}
@@ -254,19 +261,18 @@ func checkPeerID(t *testing.T, m *mainRun) {
 		if c.HSErr != nil {
 			continue // no complete handshake, nothing to judge
 		}
-		id := string(c.HS.PeerID[:8])
-		if !azureusPrefix.MatchString(id) || strings.HasPrefix(id, upstreamPrefix) {
+		if id := string(c.HS.PeerID[:8]); id != ownPrefix {
 			ta.add(fmt.Sprintf("peer ID prefix %q", id))
 		}
 	}
 	for _, h := range m.hits {
 		if h.Announce != nil {
-			if id := string(h.Announce.PeerID[:8]); !azureusPrefix.MatchString(id) || strings.HasPrefix(id, upstreamPrefix) {
+			if id := string(h.Announce.PeerID[:8]); id != ownPrefix {
 				ta.add(fmt.Sprintf("%s tracker peer_id prefix %q", h.Proto, id))
 			}
 		}
 	}
-	ta.report(t, "peer ID, want quietTorrent's own Azureus-style prefix (fixed in package 04)")
+	ta.report(t, "peer ID, want "+ownPrefix)
 }
 
 func checkUserAgent(t *testing.T, m *mainRun) {
@@ -275,7 +281,7 @@ func checkUserAgent(t *testing.T, m *mainRun) {
 	for _, h := range m.hits {
 		if h.Announce != nil && h.Proto == "http" {
 			n++
-			if !strings.Contains(h.Announce.UserAgent, "quietTorrent") {
+			if h.Announce.UserAgent != "quietTorrent/0.1.0" {
 				ta.add(fmt.Sprintf("user agent %q", h.Announce.UserAgent))
 			}
 		}

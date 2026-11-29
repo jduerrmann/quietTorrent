@@ -192,6 +192,11 @@ func TestSocketListSeesABuiltInListener(t *testing.T) {
 	cfg.DisableIPv6 = true
 	cfg.ListenPort = 0
 	cfg.ListenHost = func(string) string { return "127.0.0.1" }
+	// The fork refuses to start without its network hooks (package 04).
+	rec := &recorder{events: map[string]int{}}
+	cfg.TrackerDialContext = rec.dialContext("tracker-http")
+	cfg.HTTPDialContext = rec.dialContext("http")
+	cfg.TrackerListenPacket = func(string, string) (net.PacketConn, error) { return nil, errRefused }
 
 	before := ownSockets(t)
 	cl, err := torrent.NewClient(cfg)

@@ -1,9 +1,12 @@
-//go:build windows && seedertest
+//go:build windows
 
 package seedertest
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
@@ -100,6 +103,26 @@ func checkNoNewConnsAfterCompletion(t *testing.T, m *mainRun) {
 	}
 }
 
+// checkDialInFlight: a dial that was still waiting when the download
+// completed must not turn into a connection or a handshake afterwards.
+func checkDialInFlight(t *testing.T, m *mainRun) {
+	inFlight := false
+	for _, h := range m.held {
+		// A dial the drop cancelled ends with context.Canceled, possibly in the
+		// same instant the test notes completion; a dial timeout ends with
+		// DeadlineExceeded and does not count.
+		if h.Start.Before(m.completeAt) && (!h.End.Before(m.completeAt) || errors.Is(h.Err, context.Canceled)) {
+			inFlight = true
+		}
+	}
+	if !inFlight {
+		t.Error("setup: no dial to the slow peer was in flight at completion")
+	}
+	for _, c := range m.slowCR {
+		t.Errorf("slow peer: connection opened after completion, %d bytes from the client", c.BytesIn)
+	}
+}
+
 func checkHooks(t *testing.T, m *mainRun) {
 	ta := tally{}
 	for _, ev := range m.events {
@@ -125,11 +148,29 @@ func checkIPv6(t *testing.T, m *mainRun) {
 	if !handedOut {
 		t.Error("the HTTP tracker never answered, so the IPv6 peer was never handed out")
 	}
+	// The VPN-bound dialer is the IPv6 barrier (vpnnet refuses IPv6 unless it
+	// is tunnelled, tested there; the stand-in refuses it by construction).
+	// So the fork's IPv6 attempt must reach the hook, the one path to a
+	// socket, and no IPv6 socket may exist.
+	reached := false
 	for _, ev := range m.events {
-		if !ev.Allowed && strings.Contains(ev.Reason, "IPv6") {
-			t.Errorf("%s %s: IPv6 attempt without an IPv6 tunnel", ev.Hook, ev.Addr)
+		if ev.Hook == "peer-dial" && isIPv6(ev.Addr) {
+			reached = true
 		}
 	}
+	if !reached {
+		t.Error("the IPv6 peer from the tracker never reached the peer-dial hook")
+	}
+	for _, s := range m.sockets {
+		if strings.HasSuffix(s.Proto, "6") {
+			t.Errorf("IPv6 socket without an IPv6 tunnel: %s local %v remote %v", s.Proto, s.Local, s.Remote)
+		}
+	}
+}
+
+func isIPv6(addr string) bool {
+	ap, err := netip.ParseAddrPort(addr)
+	return err == nil && ap.Addr().Unmap().Is6()
 }
 
 func checkSockets(t *testing.T, m *mainRun) {

@@ -10,12 +10,11 @@ Only for torrents you opened, also when quietTorrent resumes them at the next st
 
 | To | Why | What it learns |
 |---|---|---|
-| the torrent's trackers (HTTP or UDP) | get a list of peers | your IP address (with VPN mode on: the VPN's), the torrent's info hash, `uploaded=0`, how much you still need, and a final `stopped` |
-| peers from those lists | download blocks | your IP address (VPN's), that you are interested in the torrent, which blocks you request |
-| web seeds named in the torrent (HTTP) | download pieces | your IP address (VPN's), the file and byte ranges you request |
+| the torrent's trackers (HTTP, HTTPS or UDP) | get a list of peers | your IP address (with VPN mode on: the VPN's), that you use quietTorrent (peer ID, and the user agent for HTTP), the torrent's info hash, `uploaded=0`, how much you still need, and a final `stopped` |
+| peers from those lists | download blocks | your IP address (VPN's), that you use quietTorrent (peer ID), that you are interested in the torrent, which blocks you request |
 | the VPN's DNS server, through the tunnel | resolve tracker host names | the host names |
 
-With VPN mode on, all of these go through the VPN; if the VPN drops, they stop. Nothing else in quietTorrent is meant to open a connection: the window has no browser engine, and tests will compare the process's sockets, as Windows lists them, with what the VPN-bound dialer recorded.
+With VPN mode on, all of these go through the VPN; if the VPN drops, they stop. Nothing else in quietTorrent is meant to open a connection: the window has no browser engine, HTTPS certificates are checked against certificates built into quietTorrent (Windows fetches nothing for them), and tests compare the process's sockets, as Windows lists them, with what the VPN-bound dialer recorded. Web seeds (HTTP servers named in a torrent) are not used yet.
 
 Windows itself (updates, Defender, other apps) is outside quietTorrent and not covered by its kill switch.
 

@@ -1,4 +1,4 @@
-//go:build windows && seedertest
+//go:build windows
 
 package seedertest
 
@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/anacrolix/torrent"
+
+	"github.com/jduerrmann/quietTorrent/internal/swarm"
 )
 
 var phases = []string{"before", "during", "completion"}
@@ -45,6 +47,10 @@ type mainRun struct {
 	hits     []trackerHit
 	conns    []connRecord
 	seederCR []connRecord
+	held     []heldDial
+	// frames the outgoing filter refused, by message type
+	violations []string
+	slowCR     []connRecord
 }
 
 func (m *mainRun) notef(format string, args ...any) {
@@ -58,6 +64,21 @@ type env struct {
 	advs     []*adversary
 	trackers *testTrackers
 	rec      *netRec
+	// late is not handed out by the trackers; the scenario adds it while the
+	// client holds pieces, so a bitfield or have-all would show. slow is
+	// handed out, but its dial is held until after completion.
+	late, slow *testPeer
+}
+
+// plain returns the test peers without a role of their own.
+func (e *env) plain() []*testPeer {
+	var out []*testPeer
+	for _, p := range []*testPeer{e.late, e.slow} {
+		if p != nil {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func newEnv(t *testing.T, withAdversaries bool) *env {
@@ -85,8 +106,25 @@ func newEnv(t *testing.T, withAdversaries bool) *env {
 			peers = append(peers, p.Addr)
 		}
 	}
-	e.trackers = startTrackers(t, trackerOpts{InfoHash: s.InfoHash, Peers: append(peers, ipv6Peer)})
+	handedOut := peers
+	if withAdversaries {
+		plainPeer := func(name string) *testPeer {
+			p, err := newTestPeer(name, s.InfoHash, len(s.InfoBytes))
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(p.Close)
+			return p
+		}
+		e.late, e.slow = plainPeer("late"), plainPeer("slow")
+		handedOut = append(append([]netip.AddrPort(nil), peers...), e.slow.Addr)
+		peers = append(peers, e.late.Addr, e.slow.Addr)
+	}
+	e.trackers = startTrackers(t, trackerOpts{InfoHash: s.InfoHash, Peers: append(handedOut, ipv6Peer)})
 	e.rec = newNetRec(peers, e.trackers.HTTP, e.trackers.UDP)
+	if e.slow != nil {
+		e.rec.holdDials(e.slow.Addr)
+	}
 	return e
 }
 
@@ -95,6 +133,9 @@ func (e *env) tcpServerPorts() map[uint16]bool {
 	for _, a := range e.advs {
 		ports[a.Addr.Port()] = true
 	}
+	for _, p := range e.plain() {
+		ports[p.Addr.Port()] = true
+	}
 	return ports
 }
 
@@ -102,6 +143,9 @@ func (e *env) allConns() []*peerConn {
 	out := e.seeder.Conns()
 	for _, a := range e.advs {
 		out = append(out, a.Conns()...)
+	}
+	for _, p := range e.plain() {
+		out = append(out, p.Conns()...)
 	}
 	return out
 }
@@ -153,6 +197,7 @@ func runMain(t *testing.T) *mainRun {
 		t.Fatal(err)
 	}
 	tor.DownloadAll()
+	swarm.LeaveWhenComplete(cl, tor)
 	m.drive(e, tor)
 
 	m.snapshotBeforeClose(e)
@@ -192,6 +237,12 @@ func (m *mainRun) drive(e *env, tor *torrent.Torrent) {
 		m.setupBad = append(m.setupBad, "during: client held no verified piece while the seeder paused")
 	}
 	e.trigger("during", uint32(piece))
+	// A peer that arrives while the client holds pieces is where a bitfield
+	// or have-all would go; the trackers never named it.
+	tor.AddPeers([]torrent.PeerInfo{{Addr: e.late.Addr, Source: torrent.PeerSourceTracker}})
+	if e.late.waitReady(time.Now().Add(10*time.Second)) == nil {
+		m.setupBad = append(m.setupBad, "late: no connection with extended handshakes while the client held pieces")
+	}
 	time.Sleep(time.Second) // fixed wait: shows no answer to the "during" bait
 	close(e.seeder.release)
 
@@ -209,13 +260,15 @@ func (m *mainRun) drive(e *env, tor *torrent.Torrent) {
 	if !left {
 		m.notef("client had not left the swarm (stopped to both trackers, all connections closed) 5 s after completion")
 	}
+	// A dial that was still in flight at completion may finish only now.
+	m.held = e.rec.releaseHeld()
 	time.Sleep(2 * time.Second) // fixed wait: shows silence after leaving
 }
 
 // snapshotBeforeClose records what is still open and how many tracker
 // contacts happened before the test closes the client.
 func (m *mainRun) snapshotBeforeClose(e *env) {
-	for _, p := range append([]*testPeer{e.seeder.testPeer}, advPeers(e.advs)...) {
+	for _, p := range append(append([]*testPeer{e.seeder.testPeer}, advPeers(e.advs)...), e.plain()...) {
 		for _, pc := range p.Conns() {
 			select {
 			case <-pc.done:
@@ -259,6 +312,7 @@ func stoppedBoth(hs []trackerHit) bool {
 
 func (m *mainRun) collect(e *env, store *countingStorage) {
 	m.events = e.rec.Events()
+	m.violations = e.rec.Violations()
 	m.lookups = lookupsSince(m.start)
 	m.reads = store.Reads()
 	m.hits = e.trackers.Hits()
@@ -268,13 +322,24 @@ func (m *mainRun) collect(e *env, store *countingStorage) {
 	for _, a := range e.advs {
 		m.conns = append(m.conns, a.Records()...)
 	}
+	for _, p := range e.plain() {
+		m.conns = append(m.conns, p.Records()...)
+	}
+	if e.slow != nil {
+		m.slowCR = e.slow.Records()
+	}
 }
 
 // checkFile compares the downloaded file with the generated data, reading
 // it from disk directly so the read is not counted as a storage read.
 func checkFile(store *countingStorage, want []byte) error {
-	dir := store.dir
-	got, err := os.ReadFile(filepath.Join(dir, sampleName))
+	path := filepath.Join(store.dir, sampleName)
+	// The fork lays out a hybrid torrent by its v2 file tree, which puts the
+	// single file inside a folder named after the torrent.
+	if fi, err := os.Stat(path); err == nil && fi.IsDir() {
+		path = filepath.Join(path, sampleName)
+	}
+	got, err := os.ReadFile(path)
 	if err != nil {
 		return err
 	}

@@ -1,4 +1,4 @@
-//go:build windows && seedertest
+//go:build windows
 
 package seedertest
 
@@ -22,10 +22,30 @@ import (
 // packages: only the VPN-bound dialer (knowledge-base/tech/tech-vpn-net.md).
 var dialerPackages = []string{"internal/vpnnet"}
 
-// coveredForkCalls are fork call sites that stay by decision, keyed by
-// module-relative path + " " + symbol.
-var coveredForkCalls = map[string]string{
-	"tracker/udp/socket.go net.ResolveUDPAddr": "process-wide resolver (knowledge-base/decisions/process-wide-resolver.md)",
+// coveredForkCall is a fork call site that stays by decision.
+type coveredForkCall struct {
+	count  int // how often the symbol appears in the file; a new one fails the check
+	reason string
+}
+
+// coveredForkCalls are keyed by module-relative path + " " + symbol. "Off"
+// means swarm.NewConfig switches the path off and the OS socket list catches
+// any use; "hook" means the value is built around a hook the fork requires.
+var coveredForkCalls = map[string]coveredForkCall{
+	"tracker/udp/socket.go net.ResolveUDPAddr": {1, "process-wide resolver (knowledge-base/decisions/process-wide-resolver.md)"},
+	"bep14.go net.ResolveUDPAddr":              {2, "off: local service discovery, only with LocalServiceDiscovery set"},
+	"bep14.go net.ListenMulticastUDP":          {1, "off: local service discovery"},
+	"bep14.go net.DialUDP":                     {2, "off: local service discovery"},
+	"client.go http.Client":                    {1, "hook: transport dials through the required HTTPDialContext"},
+	"client.go http.Transport":                 {1, "hook: DialContext is the required HTTPDialContext"},
+	"tracker/http/client.go http.Client":       {1, "hook: transport dials through the required TrackerDialContext"},
+	"tracker/http/client.go http.Transport":    {1, "hook: DialContext is the required TrackerDialContext"},
+	"wstracker.go http.Client":                 {1, "off: WebTorrent trackers (DisableWebtorrent); dials through TrackerDialContext"},
+	"wstracker.go http.Transport":              {1, "off: WebTorrent trackers"},
+	"dialer/dialer.go net.Dialer":              {1, "off: built-in TCP dialer (DisableTCP)"},
+	"dialer/socks5.go net.Dialer":              {1, "off: SOCKS5 proxy dialer, never configured"},
+	"socket.go net.ListenConfig":               {1, "off: built-in TCP listener (DisableTCP, no listener)"},
+	"socket.go net.Dialer":                     {1, "off: built-in TCP dialer (DisableTCP)"},
 }
 
 // forbiddenImport reports whether our own code may not import path.
@@ -254,7 +274,7 @@ func TestForkOpensNoSocketsOutsideHooks(t *testing.T) {
 	cmd := exec.Command(goBin, "list", "-deps", "-f", tmpl, "./...", "github.com/anacrolix/torrent")
 	cmd.Dir = moduleRoot(t)
 	cmd.Env = append(os.Environ(), "GOFLAGS=-mod=readonly", "GOPROXY=off", "GOTOOLCHAIN=local",
-		"GOWORK=off", "CGO_ENABLED=0", "GOOS=windows", "GOARCH=amd64")
+		"CGO_ENABLED=0", "GOOS=windows", "GOARCH=amd64")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -263,6 +283,7 @@ func TestForkOpensNoSocketsOutsideHooks(t *testing.T) {
 	}
 
 	var found []string
+	seen := map[string]int{}
 	for _, line := range strings.Split(string(out), "\n") {
 		parts := strings.Split(strings.TrimSpace(line), "|")
 		if len(parts) != 4 || parts[0] != "github.com/anacrolix/torrent" || parts[3] == "" {
@@ -278,10 +299,18 @@ func TestForkOpensNoSocketsOutsideHooks(t *testing.T) {
 			rel, _ := filepath.Rel(parts[1], path)
 			rel = filepath.ToSlash(rel)
 			for _, x := range findForkSocketUses(fset, f) {
-				if _, ok := coveredForkCalls[rel+" "+x.Symbol]; !ok {
+				key := rel + " " + x.Symbol
+				if _, ok := coveredForkCalls[key]; ok {
+					seen[key]++
+				} else {
 					found = append(found, fmt.Sprintf("%s:%d: %s", rel, x.Line, x.Symbol))
 				}
 			}
+		}
+	}
+	for key, c := range coveredForkCalls {
+		if seen[key] != c.count {
+			found = append(found, fmt.Sprintf("%s: %d sites, the exception names %d", key, seen[key], c.count))
 		}
 	}
 	reportFindings(t, "fork opens sockets or resolves names outside the hooks", found)
