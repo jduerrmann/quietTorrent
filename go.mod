@@ -4,6 +4,9 @@ go 1.27.0
 
 toolchain go1.27.4
 
+// Every resolver uses Go's DNS client, never Windows DNS out of process (knowledge-base/decisions/netgo-resolver.md).
+godebug netdns=go
+
 tool (
 	golang.org/x/vuln/cmd/govulncheck
 	honnef.co/go/tools/cmd/staticcheck

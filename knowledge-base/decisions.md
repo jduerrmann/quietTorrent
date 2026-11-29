@@ -33,6 +33,9 @@ For browsing. Retrieval by area: `rg -l "^area:.*<area>" knowledge-base/decision
 ## Net
 - [[process-wide-resolver]] — net.DefaultResolver with PreferGo and a VPN-bound Dial catches every in-process lookup, the library's too
 - [[vpn-kill-switch]] — Sockets, DNS and IPv6 only through the VPN; VPN gone means everything stops
+- [[netgo-resolver]] — `godebug netdns=go` in go.mod: every resolver uses Go's DNS client; release adds `-tags netgo`
+- [[vpn-adapter-detection]] — Exactly one usable matching adapter or down; Proton by name; DNS and IPv6 only from that adapter
+- [[no-incoming-connections-mvp]] — MVP only dials out: no listener, `AcceptPeerConnections` off until VPN port forwarding
 
 ## UI
 - [[go-gio-stack]] — One Go process with a Gio window, no browser engine; spike in package 01 proves it

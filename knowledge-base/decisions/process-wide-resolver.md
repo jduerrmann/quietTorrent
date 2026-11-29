@@ -21,6 +21,6 @@ At start, before any network code runs, quietTorrent sets `net.DefaultResolver.P
 - Rewrite tracker URLs to IP literals before adding a torrent — breaks virtual hosting for HTTP(S) trackers and still needs a resolver.
 
 ## Consequences
-- A dependency that builds its own `net.Resolver{}` bypasses this hook and would ask Windows DNS out of process, invisible to [[tech-process-sockets]]. Package 05 decides whether to build with `-tags netgo`, which forces the Go resolver everywhere and makes such lookups in-process sockets that the socket list sees.
+- A dependency that builds its own `net.Resolver{}` bypasses this hook and would ask Windows DNS out of process, invisible to [[tech-process-sockets]]. Package 05 decides whether to build with `-tags netgo`, which forces the Go resolver everywhere and makes such lookups in-process sockets that the socket list sees. Decided in [[netgo-resolver]] (2026-11-28).
 - The fork's symbol check ([[engineering-standards]] §4, §6) looks for `net.Lookup*`, `net.Resolve*` and `net.Resolver{}`.
 - Tests that touch DNS set the same hook once in `TestMain` and never restore it.
