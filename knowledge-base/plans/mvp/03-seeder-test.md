@@ -59,7 +59,7 @@ Run against the unpatched fork with the best upstream config (`newClientConfig`:
 | Setup/EveryPhaseRanAsRequired, DownloadsTheFileWithMatchingContent | green | |
 | TestLocalFirstNoNetworkBeforeTheFirstUserAction | green | |
 | TestNoVPNBypassVPNDropStopsEverything | green | against the hook stand-in, which refuses by construction once down; rerun with the real dialer (05) |
-| TestOurModuleImportsNoNetworkPackages | green | `dialerPackages` empty until package 05 |
+| TestOurModuleImportsNoNetworkPackages | green | `dialerPackages` lists `internal/vpnnet` (package 05, added at the merge) |
 | TestForkOpensNoSocketsOutsideHooks | red | `bep14.go` (5: resolve, multicast listen, dial); nil-hook fallbacks `client.go:344,348`, `tracker/http/client.go:75,77`, `wstracker.go:75,76` (`http.Client`/`Transport`), `tracker/udp/socket.go:56` (`net.ListenPacket`); `dialer/dialer.go:20`, `dialer/socks5.go:65`, `socket.go:49,74` |
 
 **Controls** (run once, not committed): with `NoUpload=false` and `Seed=true`, `piece` and `unchoke` frames, the byte budget, storage reads (from `storagePieceReader.ReadAt`) and `uploaded=32768` all turn red; with built-in TCP on, the socket list reports the library's own listener and dials. So the green cases can fail.

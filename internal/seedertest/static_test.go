@@ -19,8 +19,8 @@ import (
 )
 
 // dialerPackages are module-relative slash paths that may import network
-// packages; package 05 adds the VPN dialer's directory here.
-var dialerPackages = []string{}
+// packages: only the VPN-bound dialer (knowledge-base/tech/tech-vpn-net.md).
+var dialerPackages = []string{"internal/vpnnet"}
 
 // coveredForkCalls are fork call sites that stay by decision, keyed by
 // module-relative path + " " + symbol.
